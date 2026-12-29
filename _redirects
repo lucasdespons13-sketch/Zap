@@ -1,0 +1,8 @@
+# Keep older route names as aliases for their current pages.
+/boutique /shop 301
+/boutique/ /shop/ 301
+/videos /video/ 301
+/videos/ /video/ 301
+
+# Profiles use dynamic paths and do not have physical directories.
+/@* /index.html 200

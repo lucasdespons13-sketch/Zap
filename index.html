@@ -1,0 +1,1478 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<base href="/">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<!-- À chaque publication, synchroniser cette version avec version.json. -->
+<meta name="zap-site-version" content="26.9.0">
+<style>
+  html.zap-version-checking body { visibility: hidden; }
+  .zap-version-screen { position: fixed; inset: 0; z-index: 2147483647; display: grid; place-items: center; padding: 24px; color: #f0f0f0; background: #0a0a0a; font: 16px/1.6 "Space Grotesk", "Segoe UI", Arial, sans-serif; }
+  .zap-version-card { width: min(100%, 520px); padding: 32px; border: 1px solid rgba(255,255,255,.1); border-radius: 20px; background: #111; text-align: center; }
+  .zap-version-card h1 { margin: 0 0 12px; color: #ffe000; font: 800 1.6rem "Syne", "Space Grotesk", sans-serif; }
+  .zap-version-card p { margin: 10px 0; color: #a3a3a3; }
+  .zap-version-card strong { color: #fff; }
+  .zap-version-card button { min-height: 44px; margin-top: 16px; padding: 0 20px; border: 0; border-radius: 10px; color: #111; background: #ffe000; font: inherit; font-weight: 700; cursor: pointer; }
+</style>
+<script>document.documentElement.classList.add('zap-version-checking');</script>
+<script src="/js/version-check.js?v=1.0.0"></script>
+<title>ZAP — Le réseau social qui électrise</title>
+<meta name="description" content="ZAP est le réseau social qui électrise. Publie des Zaps, suis tes amis, joue à des mini-jeux et gagne des éclairs.">
+<meta name="keywords" content="zap, réseau social, zaps, messagerie, mini-jeux, communauté, électrise">
+<meta name="robots" content="index, follow">
+<meta name="author" content="ZAP">
+<meta name="theme-color" content="#0A0A0A">
+<link rel="manifest" href="/js/manifest.json">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="ZAP">
+<link rel="apple-touch-icon" href="logo1.png">
+<meta property="og:title" content="ZAP — Le réseau social qui électrise">
+<meta property="og:description" content="Publie des Zaps, suis tes amis, joue à des mini-jeux et gagne des éclairs.">
+<meta property="og:image" content="https://app-zap.fr/logo1.png">
+<meta property="og:url" content="https://app-zap.fr/">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="fr_FR">
+<meta property="og:site_name" content="ZAP">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="ZAP — Le réseau social qui électrise">
+<meta name="twitter:description" content="Publie des Zaps, suis tes amis, joue à des mini-jeux et gagne des éclairs.">
+<meta name="twitter:image" content="https://app-zap.fr/logo1.png">
+<link rel="canonical" href="https://app-zap.fr/">
+<link rel="icon" type="image/png" sizes="32x32" href="logo1.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Syne:wght@700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+<link rel="stylesheet" href="css/style.css?v=1.1.87">
+<link rel="stylesheet" href="css/mobile.css?v=1.0.19">
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "WebSite",
+  "name": "ZAP",
+  "url": "https://app-zap.fr/",
+  "description": "ZAP est le réseau social qui électrise. Publie des Zaps, suis tes amis, joue à des mini-jeux et gagne des éclairs.",
+  "inLanguage": "fr-FR",
+  "potentialAction": {
+    "@type": "SearchAction",
+    "target": "https://app-zap.fr/?q={search_term_string}",
+    "query-input": "required name=search_term_string"
+  }
+}
+</script>
+</head>
+<body>
+
+<div class="tutorial-overlay" id="tutorial-modal" role="dialog" aria-modal="true" aria-labelledby="tutorial-title">
+  <div class="tutorial-card">
+    <div class="tutorial-topline"></div>
+    <div class="tutorial-content">
+      <div class="tutorial-icon" id="tutorial-icon"><i class="fas fa-bolt"></i></div>
+      <div class="tutorial-kicker" id="tutorial-kicker">Bienvenue sur ZAP</div>
+      <h1 class="tutorial-title" id="tutorial-title">Le réseau qui électrise</h1>
+      <p class="tutorial-description" id="tutorial-description"></p>
+      <div class="tutorial-dots" id="tutorial-dots" aria-label="Progression du tutoriel"></div>
+    </div>
+    <div class="tutorial-footer">
+      <button class="tutorial-skip" type="button" onclick="closeTutorial()">Passer le tutoriel</button>
+      <div class="tutorial-actions">
+        <button class="btn-sm tutorial-prev" id="tutorial-prev" type="button" onclick="previousTutorialStep()">Précédent</button>
+        <button class="btn-sm btn-sm-zap" id="tutorial-next" type="button" onclick="nextTutorialStep()">Suivant</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+
+<div id="auth-screen">
+  <div class="auth-shell">
+    <div class="auth-visual">
+      <div class="auth-visual-glow"></div>
+      <div class="auth-visual-content">
+        <div class="auth-mark">ZAP</div>
+        <p class="auth-kicker">Le réseau qui fait vibrer tes idées</p>
+        <div class="auth-visual-footer"><i class="fas fa-bolt"></i><span>Be the spark</span></div>
+      </div>
+    </div>
+    <div class="auth-card">
+      <div id="auth-form-content">
+      <div class="auth-heading">
+        <div class="auth-icon" aria-hidden="true"><i class="fas fa-arrow-right-to-bracket"></i></div>
+        <h1 class="auth-title">Bienvenue sur ZAP</h1>
+        <p class="auth-description">Connecte-toi pour retrouver ta communauté.</p>
+      </div>
+      <div class="auth-tabs">
+        <button class="auth-tab active" onclick="switchTab('login')">Connexion</button>
+        <button class="auth-tab" onclick="switchTab('register')">Inscription</button>
+      </div>
+      <div id="auth-error" class="auth-error"></div>
+      <div id="login-form">
+        <div class="form-group"><label for="login-email">Email</label><input type="email" id="login-email" placeholder="toi@exemple.com"/></div>
+        <div class="form-group"><div class="auth-password-label"><label for="login-password">Mot de passe</label><button class="auth-forgot-password" type="button" onclick="sendPasswordReset()">Mot de passe oublié ?</button></div><input type="password" id="login-password" placeholder="••••••••" onkeydown="if(event.key==='Enter')doLogin()"/></div>
+        <button class="btn btn-zap" onclick="doLogin()">Se connecter <i class="fas fa-arrow-right"></i></button>
+        <div class="divider"><span>ou continuer avec</span></div>
+        <div class="social-row">
+          <button class="btn btn-social btn-google" onclick="doGoogleLogin()" aria-label="Continuer avec Google">
+            <svg width="16" height="16" viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.1 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.18 1.48-4.97 2.29-8.16 2.29-6.26 0-11.57-3.59-13.46-8.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></svg>
+            <span>Google</span>
+          </button>
+          <button class="btn btn-social" onclick="doGithubLogin()" aria-label="Continuer avec GitHub"><i class="fab fa-github"></i><span>GitHub</span></button>
+          <button class="btn btn-social" onclick="doDiscordLogin()" aria-label="Continuer avec Discord"><i class="fab fa-discord"></i><span>Discord</span></button>
+        </div>
+      </div>
+      <form id="register-form" style="display:none" onsubmit="doRegister(event)">
+      <div class="form-group"><label for="reg-name">Nom d'affichage</label><input type="text" id="reg-name" placeholder="Ton nom" required maxlength="80" autocomplete="name"/></div>
+      <div class="form-group"><label for="reg-handle">Identifiant (@)</label><input type="text" id="reg-handle" placeholder="tonpseudo" required minlength="3" maxlength="30" oninput="this.value=this.value.replace(/[^a-z0-9_]/gi,'').toLowerCase()"/></div>
+      <div class="form-group"><label for="reg-email">Email</label><input type="email" id="reg-email" placeholder="toi@exemple.com" required autocomplete="email"/></div>
+      <div class="form-group"><label for="reg-password">Mot de passe</label><input type="password" id="reg-password" placeholder="Min. 6 caractères" required minlength="6" autocomplete="new-password"/></div>
+      <div class="form-group auth-consent"><label class="auth-section-label">Autorisations obligatoires</label><label class="consent-control" for="reg-auto"><input type="checkbox" id="reg-auto" required /><span class="consent-copy">J'accepte les <a href="legal.html" target="_blank">CGU</a> et la <a href="legal.html" target="_blank">Politique de confidentialité</a>.</span></label><label class="consent-control" for="reg-age"><input type="checkbox" id="reg-age" required /><span class="consent-copy">J'affirme avoir au moins 15 ans ou avoir l'autorisation d'un représentant légal.</span></label></div>
+      <button class="btn btn-zap" type="submit">Créer mon compte</button>
+    </form>
+      <div class="auth-legal">En créant un compte, vous acceptez nos <a href="legal.html" target="_blank">CGU</a> et notre <a href="legal.html" target="_blank">Politique de confidentialité</a>.</div>
+      </div>
+      <section id="email-verification-prompt" class="email-verification-prompt" hidden aria-labelledby="email-verification-title">
+        <div class="auth-heading">
+          <div class="logo">ZAP</div>
+          <div class="logo-sub">Vérification de l’adresse</div>
+        </div>
+        <h2 id="email-verification-title">Confirme ton adresse e-mail</h2>
+        <p id="email-verification-instructions">Un lien de vérification a été envoyé par e-mail. Vérifie aussi tes courriers indésirables.</p>
+        <p>Adresse concernée : <strong id="email-verification-address"></strong></p>
+        <div id="email-verification-status" class="email-verification-status" role="status" aria-live="polite"></div>
+        <button class="btn btn-zap" id="email-verification-resend" type="button" onclick="resendSignupVerification()">Renvoyer le lien</button>
+        <button class="btn btn-social" id="email-verification-check" type="button" onclick="checkSignupEmailVerification()">J’ai vérifié mon adresse</button>
+        <button class="auth-forgot-password" type="button" onclick="doLogout()">Changer de compte</button>
+      </section>
+      <div></div>
+<script src="https://traffictrade.fr/ads.js" data-token="LOBbU7I4PoGkfhhediEjQfcrLRQ6GCuB" ></script>
+    </div>
+  </div>
+</div>
+
+
+<div id="mfa-screen" aria-hidden="true">
+  <div class="mfa-card">
+    <div class="mfa-mark">ZAP<span>.</span></div>
+    <div class="mfa-icon"><i class="fas fa-shield-halved"></i></div>
+    <h1>Vérification en deux étapes</h1>
+    <p id="mfa-description">Entre le code de ton application d’authentification.</p>
+    <div id="mfa-error" class="auth-error"></div>
+    <form id="mfa-form">
+      <label for="mfa-code">Code de vérification</label>
+      <input id="mfa-code" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="000000" required>
+      <button class="btn btn-zap" type="submit">Vérifier <i class="fas fa-arrow-right"></i></button>
+    </form>
+    <button id="mfa-cancel" class="mfa-cancel" type="button">Annuler</button>
+  </div>
+</div>
+
+
+<div id="app-screen">
+  <div class="app-layout">
+
+
+    <aside class="sidebar">
+      <div class="sidebar-logo">ZAP</i></div>
+      <button class="nav-item active" id="nav-feed" onclick="showFeed()"><span class="nav-icon"><i class="fas fa-house"></i></span> Accueil</button>
+      <button class="nav-item" id="nav-profile" onclick="showMyProfile()"><span class="nav-icon"><i class="fas fa-user"></i></span> Profil</button>
+      <button class="nav-item" id="nav-search" onclick="showSearch()"><span class="nav-icon"><i class="fas fa-magnifying-glass"></i></span> Recherche</button>
+      <button class="nav-item" id="nav-notifications" onclick="showNotifications()"><span class="nav-icon"><i class="fas fa-bell"></i></span> Notifications <span class="notification-count-badge" id="notification-nav-count" hidden></span></button>
+      <button class="nav-item" id="nav-messages" onclick="showMessages()"><span class="nav-icon"><i class="fas fa-envelope"></i></span> Messages <span class="notification-count-badge message-nav-count" id="message-nav-count" aria-label="Nouveau message" title="Nouveau message" hidden>1</span></button>
+      <button class="nav-item" id="nav-plus" type="button" aria-haspopup="dialog" aria-expanded="false" aria-controls="plus-view" onclick="showPlus()"><span class="nav-icon"><i class="fas fa-ellipsis"></i></span> Plus</button>
+      <button class="nav-item" id="nav-admin" style="display:none;color:var(--red)" onclick="openAdminPanel()"><span class="nav-icon"><i class="fas fa-fire"></i></span> Admin</button>
+      <div class="eclairs-counter" onclick="showBoutique()" id="sidebar-eclairs"><span><i class="fas fa-bolt"></i></span><span id="sidebar-eclairs-count">0</span> éclairs</div>
+        <a href="https://discord.gg/q6HWF3X8Nv" target="_blank" class="discord-btn">
+        <svg class="discord-icon" viewBox="0 0 127.14 96.36" xmlns="http://www.w3.org/2000/svg">
+            <path d="M107.7,8.07A105.15,105.15,0,0,0,77.26,0a77.19,77.19,0,0,0-3.3,6.83A96.67,96.67,0,0,0,53.22,6.83,77.19,77.19,0,0,0,49.88,0,105.15,105.15,0,0,0,19.44,8.07C3.66,31.58-1.86,54.65,1,77.53A105.73,105.73,0,0,0,32,96.36a74.37,74.37,0,0,0,6.73-11A68.19,68.19,0,0,1,28.1,79.83c.85-.63,1.69-1.29,2.5-2a75.48,75.48,0,0,0,73,0c.81.68,1.65,1.34,2.5,2a68.19,68.19,0,0,1-10.64,5.55,74.37,74.37,0,0,0,6.73,11,105.73,105.73,0,0,0,31-18.83C129,50.7,122.64,27.78,107.7,8.07ZM42.45,65.69C36.18,65.69,31,60,31,53S36.18,40.36,42.45,40.36,53.83,46,53.72,53,48.72,65.69,42.45,65.69Zm42.24,0C78.41,65.69,73.24,60,73.24,53S78.41,40.36,84.69,40.36,96.07,46,96,53,91,65.69,84.69,65.69Z"/>
+        </svg>
+        Rejoindre le Discord
+    </a>
+      <div class="sidebar-user" onclick="showMyProfile()">
+        <div class="avatar" id="sidebar-avatar">?</div>
+        <div class="sidebar-user-info">
+          <div class="sidebar-user-name" id="sidebar-name">...</div>
+          <div class="sidebar-user-handle" id="sidebar-handle">@...</div>
+          </div>
+          
+        <span class="sidebar-logout" onclick="event.stopPropagation();doLogout()" title="Déconnexion"><i class="fas fa-right-from-bracket"></i></span>
+        <button class="sidebar-settings-btn" type="button" onclick="event.stopPropagation();openSettings()" title="Paramètres" aria-label="Ouvrir les paramètres"><i class="fas fa-gear"></i></button>
+      </div>
+    </aside>
+
+
+    <main class="feed-col" id="feed-col">
+      <div class="feed-header"><i class="fas fa-bolt"></i> Accueil</div>
+      <section class="stories-strip" aria-label="Stories" id="stories-strip">
+        <button class="story-add" type="button" onclick="openStoryComposer()"><span class="story-add-icon"><i class="fas fa-plus"></i></span><span>Votre story</span></button>
+        <div id="stories-list"><div class="stories-loading">Chargement...</div></div>
+      </section>
+      <div id="maintenance-readonly-banner" class="maintenance-readonly-banner" role="status" aria-live="polite" hidden></div>
+      <div class="compose-box">
+        <div class="compose-row">
+          <div class="avatar" id="compose-avatar">?</div>
+          <div style="flex:1">
+            <div class="format-toolbar">
+              <button class="fmt-btn" onclick="applyFmt('**')" title="Gras (Ctrl+B)"><b>B</b></button>
+              <button class="fmt-btn" onclick="applyFmt('_')" title="Italique (Ctrl+I)"><i>I</i></button>
+              <button class="fmt-btn" onclick="applyFmt('__')" title="Souligné"><u>U</u></button>
+              <button class="fmt-btn" onclick="applyFmt('~~')" title="Barré"><s>S</s></button>
+              <div class="fmt-sep"></div>
+              <button class="fmt-btn" onclick="applyFmt('\`')" title="Code" style="font-size:.7rem;letter-spacing:-.5px">{ }</button>
+              <div class="fmt-sep"></div>
+              <button class="fmt-btn" onclick="applyHeading()" title="Titre" style="font-size:.7rem">H1</button>
+              <button class="fmt-btn" onclick="applyQuote()" title="Citation" style="font-size:.8rem"><i class="fas fa-quote-left"></i></button>
+            </div>
+            <div class="compose-textarea-wrap">
+              <textarea class="compose-textarea" id="compose-textarea" placeholder="Quoi de neuf ? Zappez ici..." maxlength="500" oninput="updateComposeCount()" onkeydown="handleComposeKey(event)"></textarea>
+              <div id="mention-suggestions" class="mention-suggestions" role="listbox" aria-label="Suggestions de mentions" hidden></div>
+            </div>
+            <div class="upload-bar" id="upload-bar"><div class="upload-progress" id="upload-progress"></div></div>
+            <div class="image-preview-wrap" id="image-preview-wrap">
+              <img id="image-preview" src="" alt=""/>
+              <button class="image-remove-btn" onclick="removeImage()"><i class="fas fa-xmark"></i></button>
+            </div>
+            <div class="audio-preview-wrap" id="audio-preview-wrap">
+              <div class="audio-preview-info"><i class="fas fa-music"></i> <span id="audio-preview-name"></span></div>
+              <button class="image-remove-btn" onclick="removeAudio()"><i class="fas fa-xmark"></i></button>
+            </div>
+            <div class="image-preview-wrap" id="video-preview-wrap">
+              <video id="video-preview" controls style="width:100%;border-radius:10px;max-height:300px"></video>
+              <button class="image-remove-btn" onclick="removeVideo()"><i class="fas fa-xmark"></i></button>
+            </div>
+            <div id="poll-builder-wrap"></div>
+            <div id="link-preview-wrap" style="display:none"></div>
+          </div>
+        </div>
+        <div class="compose-footer">
+          <div class="compose-actions">
+            <button class="compose-action-btn" onclick="document.getElementById('img-input').click()" title="Image" aria-label="Ajouter une image"><i class="fas fa-image"></i></button>
+            <input type="file" id="img-input" accept="image/*" style="display:none" onchange="handleImageSelect(event)">
+            <button class="compose-action-btn" onclick="document.getElementById('video-input').click()" title="Vidéo" aria-label="Ajouter une vidéo"><i class="fas fa-video"></i></button>
+            <input type="file" id="video-input" accept="video/*" style="display:none" onchange="handleVideoSelect(event)">
+            <button class="compose-action-btn" onclick="document.getElementById('audio-input').click()" title="Musique" aria-label="Ajouter un fichier audio"><i class="fas fa-music"></i></button>
+            <input type="file" id="audio-input" accept="audio/*" style="display:none" onchange="handleAudioSelect(event)">
+            <button class="compose-action-btn" id="poll-toggle-btn" onclick="togglePollBuilder()" title="Sondage" aria-label="Ajouter un sondage"><i class="fas fa-chart-simple"></i></button>
+            <button class="compose-action-btn" id="clip-toggle-btn" onclick="toggleClipMode()" title="Clip gaming" aria-label="Créer un clip gaming"><i class="fas fa-video"></i></button>
+            <button class="compose-action-btn" onclick="showGifModal()" title="GIF" aria-label="Ajouter un GIF" style="opacity:.5;pointer-events:none"><i class="fas fa-icons"></i></button>
+          </div>
+          <div style="display:flex;align-items:center;gap:.75rem">
+            <span class="compose-char" id="compose-char">500</span>
+            <button class="btn-sm btn-sm-ghost" type="button" onclick="savePostDraft()"><i class="fas fa-floppy-disk"></i> Brouillon</button>
+            <button class="btn-post" id="post-btn" onclick="submitPost()" disabled>Zapper</button>
+          </div>
+        </div>
+        <div class="compose-extra-controls">
+          <label for="compose-audience"><i class="fas fa-users"></i> Audience</label>
+          <select id="compose-audience" onchange="onComposeAudienceChange()"><option value="public">Tout le monde</option></select>
+          <button class="compose-action-btn" type="button" onclick="openCirclesPanel()"><i class="fas fa-user-group"></i> Gérer mes cercles</button>
+          <button class="compose-action-btn" type="button" onclick="loadPostDrafts()"><i class="fas fa-folder-open"></i> Mes brouillons</button>
+        </div>
+        <div id="post-drafts-panel" class="post-drafts-panel" hidden></div>
+        <p class="compose-audience-notice" id="compose-audience-notice" hidden><i class="fas fa-lock"></i> Ce ZAP sera visible uniquement par les membres de ce cercle.</p>
+      </div>
+      <div id="posts-container"><div class="loading-spinner"><div class="spinner"></div>Chargement...</div></div>
+    </main>
+
+    <section id="notifications-view" aria-labelledby="notifications-title">
+      <header class="notifications-page-header">
+        <div><span class="notifications-kicker"><i class="fas fa-bolt"></i> TON ACTIVITÉ</span><h1 id="notifications-title">Notifications</h1><p>Les nouvelles autour de ton profil, au même endroit.</p></div>
+        <div class="notifications-page-actions"><button class="notifications-mark-all" id="desktop-notifications-button" type="button" onclick="enableDesktopNotifications()"><i class="fas fa-desktop"></i> Activer les notifications PC</button><button class="notifications-mark-all" type="button" onclick="toggleToastHistory()"><i class="fas fa-clock-rotate-left"></i> Historique local</button><button class="notifications-mark-all" type="button" onclick="markAllNotificationsRead()"><i class="fas fa-check-double"></i> Tout marquer comme lu</button></div>
+      </header>
+      <div id="notifications-list" class="notifications-list" aria-live="polite"><div class="notifications-empty"><i class="fas fa-bell"></i><strong>Chargement...</strong></div></div>
+    </section>
+
+
+    <div id="profile-view">
+      <section class="profile-hero-card" aria-label="En-tête du profil">
+      <div class="profile-banner" id="pv-banner">
+        <img class="profile-banner-image" id="pv-banner-image" alt="" hidden>
+      </div>
+      <div class="profile-info-card">
+        <div class="profile-avatar-wrap">
+          <div class="profile-avatar" id="pv-avatar" onclick="handleAvatarClick()">?</div>
+          <input type="file" id="avatar-upload-input" accept="image/*" style="display:none" onchange="handleDirectAvatarUpload(event)">
+        </div>
+        <div class="profile-actions" id="pv-actions"></div>
+        <div class="profile-name" id="pv-name">...</div>
+        <div class="profile-handle" id="pv-handle">@...</div>
+        <div class="profile-bio" id="pv-bio"></div>
+        <div id="pv-games"></div>
+        <div id="pv-social"></div>
+        <div class="profile-joined" id="pv-joined"></div>
+        <div class="profile-online" id="pv-online"><i class="fas fa-circle"></i> En ligne</div>
+        <div id="pv-invite"></div>
+        <div class="profile-stats">
+          <div class="profile-stat"><strong id="pv-posts">0</strong><span> Zaps</span></div>
+          <div class="profile-stat" onclick="showFollowList('followers')"><strong id="pv-followers">0</strong><span> Abonnés</span></div>
+          <div class="profile-stat" onclick="showFollowList('following')"><strong id="pv-following">0</strong><span> Abonnements</span></div>
+        </div>
+      </div>
+      </section>
+      <section class="profile-content-card" aria-label="Contenu du profil">
+      <div class="profile-tabs">
+        <button class="profile-tab active" id="tab-zaps" onclick="switchProfileTab('zaps')"><i class="fas fa-bolt"></i> Zaps</button>
+        <button class="profile-tab" id="tab-likes" onclick="switchProfileTab('likes')"><i class="fas fa-heart"></i> J'aime</button>
+        <button class="profile-tab" id="tab-saves" onclick="switchProfileTab('saves')"><i class="fas fa-bookmark"></i> Favoris</button>
+        <button class="profile-tab" id="tab-gallery" onclick="switchProfileTab('gallery')"><i class="fas fa-images"></i> Galerie</button>
+        <button class="profile-tab" id="tab-video-likes" onclick="switchProfileTab('video-likes')"><i class="fas fa-heart"></i> Vidéos aimées</button>
+      </div>
+      <div id="profile-posts-container"><div class="loading-spinner"><div class="spinner"></div>Chargement...</div></div>
+      <div id="profile-likes-container" style="display:none"></div>
+      <div id="profile-saves-container" style="display:none"></div>
+      <div id="profile-gallery-container" style="display:none"></div>
+      <div id="profile-video-likes-container" class="profile-video-likes-list" style="display:none"></div>
+      </section>
+    </div>
+
+    <div id="edit-view">
+      <div class="edit-header">
+        <button class="edit-back" onclick="hideEditView()"><i class="fas fa-arrow-left"></i></button>
+        <div class="edit-title">Modifier le profil</div>
+        <button class="btn-sm btn-sm-zap" id="save-profile-btn" onclick="saveProfile()"><i class="fas fa-floppy-disk"></i> Sauvegarder</button>
+      </div>
+      <div class="edit-scroll">
+        <div class="edit-banner-section">
+          <div class="edit-banner-preview" id="edit-banner-preview" onclick="document.getElementById('edit-banner-input').click()">
+            <div class="edit-banner-label" id="edit-banner-label"><i class="fas fa-camera"></i> Changer la bannière</div>
+            <input type="file" id="edit-banner-input" accept="image/*" style="display:none" onchange="previewEditBanner(event)">
+          </div>
+        </div>
+        <div class="edit-avatar-section">
+          <div class="edit-avatar-prev" id="edit-avatar-prev" onclick="document.getElementById('edit-avatar-input').click()">?</div>
+          <div class="edit-avatar-hint">Cliquez sur l'avatar pour le modifier</div>
+          <input type="file" id="edit-avatar-input" accept="image/*" style="display:none" onchange="previewEditAvatar(event)">
+        </div>
+        <div class="edit-form">
+          <div class="form-group"><label>Nom d'affichage</label><input type="text" id="edit-name" placeholder="Ton nom"/></div>
+          <div class="form-group"><label>Identifiant (@)</label><input type="text" id="edit-handle" placeholder="tonpseudo" oninput="this.value=this.value.replace(/[^a-z0-9_]/gi,'').toLowerCase()"/></div>
+          <div class="form-group"><label>Bio</label><textarea id="edit-bio" placeholder="Parle un peu de toi..." rows="4" maxlength="160"></textarea></div>
+          <div class="form-group edit-profile-box-colors" id="edit-profile-box-colors" hidden>
+            <label for="edit-profile-box-mode">Couleurs de la box de profil</label>
+            <select id="edit-profile-box-mode" onchange="updateProfileBoxColorPreview()">
+              <option value="solid">Couleur simple</option>
+              <option value="gradient">Dégradé</option>
+            </select>
+            <label class="profile-box-color-field">Couleur principale
+              <input type="color" id="edit-profile-box-color1" value="#141923" oninput="updateProfileBoxColorPreview()">
+            </label>
+            <label class="profile-box-color-field" id="edit-profile-box-color2-wrap">Deuxième couleur
+              <input type="color" id="edit-profile-box-color2" value="#293241" oninput="updateProfileBoxColorPreview()">
+            </label>
+            <div class="profile-box-color-preview" id="edit-profile-box-preview" aria-label="Aperçu des couleurs du profil"></div>
+          </div>
+          <div class="form-group"><label>Jeux favoris</label>
+            <div class="game-input-row"><input class="game-input" id="eg-game1" placeholder="Nom du jeu"/><select class="platform-sel" id="eg-plat1"><option value="">Plateforme</option><option value="pc">PC</option><option value="ps5">PS5</option><option value="xbox">Xbox</option><option value="switch">Switch</option></select></div>
+            <div class="game-input-row"><input class="game-input" id="eg-game2" placeholder="Nom du jeu"/><select class="platform-sel" id="eg-plat2"><option value="">Plateforme</option><option value="pc">PC</option><option value="ps5">PS5</option><option value="xbox">Xbox</option><option value="switch">Switch</option></select></div>
+            <div class="game-input-row"><input class="game-input" id="eg-game3" placeholder="Nom du jeu"/><select class="platform-sel" id="eg-plat3"><option value="">Plateforme</option><option value="pc">PC</option><option value="ps5">PS5</option><option value="xbox">Xbox</option><option value="switch">Switch</option></select></div>
+          </div>
+          <div class="form-group"><label>Plateformes</label>
+            <div class="platform-toggles">
+              <button class="plat-toggle" data-plat="pc" onclick="togglePlat('pc',this)"><i class="fas fa-desktop"></i> PC</button>
+              <button class="plat-toggle" data-plat="ps5" onclick="togglePlat('ps5',this)"><i class="fab fa-playstation"></i> PS5</button>
+              <button class="plat-toggle" data-plat="xbox" onclick="togglePlat('xbox',this)"><i class="fab fa-xbox"></i> Xbox</button>
+              <button class="plat-toggle" data-plat="switch" onclick="togglePlat('switch',this)"><i class="fas fa-gamepad"></i> Switch</button>
+            </div>
+          </div>
+          <div class="form-group"><label>Liens sociaux (optionnel)</label>
+            <div class="game-input-row"><select class="platform-sel" id="esl-plat1"><option value="">Plateforme</option><option value="youtube">YouTube</option><option value="twitch">Twitch</option><option value="discord">Discord</option><option value="twitter">Twitter/X</option><option value="tiktok">TikTok</option><option value="instagram">Instagram</option><option value="github">GitHub</option><option value="website">Site web</option></select><input class="game-input" id="esl-url1" placeholder="URL (ex: https://twitch.tv/tonpseudo)"/></div>
+            <div class="game-input-row"><select class="platform-sel" id="esl-plat2"><option value="">Plateforme</option><option value="youtube">YouTube</option><option value="twitch">Twitch</option><option value="discord">Discord</option><option value="twitter">Twitter/X</option><option value="tiktok">TikTok</option><option value="instagram">Instagram</option><option value="github">GitHub</option><option value="website">Site web</option></select><input class="game-input" id="esl-url2" placeholder="URL (ex: https://discord.gg/xxx)"/></div>
+            <div class="game-input-row"><select class="platform-sel" id="esl-plat3"><option value="">Plateforme</option><option value="youtube">YouTube</option><option value="twitch">Twitch</option><option value="discord">Discord</option><option value="twitter">Twitter/X</option><option value="tiktok">TikTok</option><option value="instagram">Instagram</option><option value="github">GitHub</option><option value="website">Site web</option></select><input class="game-input" id="esl-url3" placeholder="URL (ex: https://monsite.com)"/></div>
+          </div>
+          <div class="edit-form-actions">
+            <button class="btn-sm btn-sm-ghost" onclick="hideEditView()">Annuler</button>
+            <button class="btn-sm btn-sm-zap" onclick="saveProfile()"><i class="fas fa-floppy-disk"></i> Sauvegarder</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+
+
+
+    <div id="search-view">
+      <div class="search-header">
+        <div class="page-title"><i class="fas fa-magnifying-glass"></i> Recherche</div>
+      </div>
+      <div class="search-bar-wrap">
+        <span class="search-icon"><i class="fas fa-magnifying-glass"></i></span>
+        <input class="search-input" id="search-input" type="text"
+          placeholder="Rechercher un compte, un @pseudo..."
+          oninput="onSearchInput()" onkeydown="if(event.key==='Enter')doSearch()">
+        <button class="search-clear" id="search-clear" onclick="clearSearch()"><i class="fas fa-xmark"></i></button>
+      </div>
+      <div class="search-filters">
+        <button class="search-filter active" id="filter-all"   onclick="setFilter('all')">Tous</button>
+        <button class="search-filter"        id="filter-vip"   onclick="setFilter('vip')"><i class="fas fa-sparkles"></i> VIP</button>
+        <button class="search-filter"        id="filter-modo"  onclick="setFilter('modo')"><i class="fas fa-shield-halved"></i> Modo</button>
+        <button class="search-filter"        id="filter-admin" onclick="setFilter('admin')"><i class="fas fa-fire"></i> Admin</button>
+        <button class="search-filter"        id="filter-verified" onclick="setFilter('verified')"><i class="fas fa-check"></i> Vérifiés</button>
+        <button class="search-filter"        id="filter-creator" onclick="setFilter('creator')"><i class="fas fa-camera"></i> Youtubeurs</button>
+        <button class="search-filter"        id="filter-founder" onclick="setFilter('founder')"><i class="fas fa-crown"></i> Fondateurs</button>
+        <button class="search-filter"        id="filter-bio" onclick="setFilter('bio')"><i class="fas fa-align-left"></i> Avec bio</button>
+        <button class="search-filter"        id="filter-online" onclick="setFilter('online')"><i class="fas fa-circle"></i> En ligne</button>
+      </div>
+      <div id="search-suggestions" class="search-suggestions">
+        <div class="search-suggestions-title"><i class="fas fa-bolt"></i> Suggestions</div>
+        <div id="search-suggestions-list"></div>
+      </div>
+      <div id="search-results-section" style="display:none">
+        <div class="search-results-label" id="search-results-label">0 résultat</div>
+        <div id="search-results-list"></div>
+      </div>
+    </div>
+
+
+    <div id="jeu-view">
+      <section class="arcade-hub" id="arcade-hub">
+        <div class="arcade-heading">
+          <div><div class="games-eyebrow"><i class="fas fa-bolt"></i> Arcade ZAP</div><h1>Choisis ton jeu</h1><p>Enchaîne les parties, bats tes records et gagne des éclairs.</p></div>
+          <div class="arcade-heading-icon"><i class="fas fa-gamepad"></i></div>
+        </div>
+        <div class="arcade-game-grid">
+          <article class="arcade-game-card arcade-rush">
+            <div class="arcade-card-icon"><i class="fas fa-bolt"></i></div><span class="arcade-card-tag">Action · 30 s</span>
+            <h2>ZAP Rush</h2><p>Attrape les éclairs avant qu’ils ne disparaissent. Enchaîne les clics pour augmenter ton combo.</p>
+            <button type="button" class="games-category-action" onclick="openMiniGame('rush')">Jouer <i class="fas fa-arrow-right"></i></button>
+          </article>
+          <article class="arcade-game-card arcade-memory">
+            <div class="arcade-card-icon"><i class="fas fa-clone"></i></div><span class="arcade-card-tag">Mémoire · 4 paires</span>
+            <h2>Paires ZAP</h2><p>Retourne les cartes et retrouve les quatre paires avec le moins de coups possible.</p>
+            <button type="button" class="games-category-action" onclick="openMiniGame('memory')">Jouer <i class="fas fa-arrow-right"></i></button>
+          </article>
+          <article class="arcade-game-card arcade-reflex">
+            <div class="arcade-card-icon"><i class="fas fa-stopwatch"></i></div><span class="arcade-card-tag">Réflexes · 5 manches</span>
+            <h2>Réflexe éclair</h2><p>Attends le signal, puis réagis le plus vite possible. Ne clique pas trop tôt !</p>
+            <button type="button" class="games-category-action" onclick="openMiniGame('reaction')">Jouer <i class="fas fa-arrow-right"></i></button>
+          </article>
+          <article class="arcade-game-card arcade-snake">
+            <div class="arcade-card-icon"><i class="fas fa-worm"></i></div><span class="arcade-card-tag">Arcade · Sans fin</span>
+            <h2>Snake ZAP</h2><p>Mange les éclairs, grandis et évite les murs ainsi que ton propre corps.</p>
+            <button type="button" class="games-category-action" onclick="openMiniGame('snake')">Jouer <i class="fas fa-arrow-right"></i></button>
+          </article>
+          <article class="arcade-game-card arcade-tictactoe">
+            <div class="arcade-card-icon"><i class="fas fa-xmark"></i></div><span class="arcade-card-tag">Stratégie · 1 joueur</span>
+            <h2>Morpion ZAP</h2><p>Aligne trois symboles avant l’ordinateur dans une partie rapide.</p>
+            <button type="button" class="games-category-action" onclick="openMiniGame('tictactoe')">Jouer <i class="fas fa-arrow-right"></i></button>
+          </article>
+          <article class="arcade-game-card arcade-2048">
+            <div class="arcade-card-icon"><i class="fas fa-table-cells"></i></div><span class="arcade-card-tag">Puzzle · Fusion</span>
+            <h2>2048 ZAP</h2><p>Fusionne les cases identiques et atteins la case 2048.</p>
+            <button type="button" class="games-category-action" onclick="openMiniGame('2048')">Jouer <i class="fas fa-arrow-right"></i></button>
+          </article>
+        </div>
+        <div class="arcade-daily"><i class="fas fa-gift"></i> Récompenses partagées : <strong id="arcade-daily-earned">0 / 30 éclairs</strong> aujourd’hui.</div>
+      </section>
+
+      <section class="arcade-panel" id="rush-panel" style="display:none">
+        <button class="arcade-back" type="button" onclick="showJeu()"><i class="fas fa-arrow-left"></i> Tous les jeux</button>
+      <div class="game-lobby" id="game-lobby">
+        <div class="game-title-big">ZAP Rush</div>
+        <div class="game-subtitle">Clique les éclairs avant qu'ils disparaissent et bats ton meilleur score.</div>
+        <div class="game-stats-row">
+          <div class="game-stat-card"><div class="gsn" id="gs-best">0</div><div class="gsl">Meilleur score</div></div>
+          <div class="game-stat-card"><div class="gsn" id="gs-daily">0</div><div class="gsl">Éclairs gagnés aujourd'hui</div></div>
+        </div>
+        <div class="daily-label" id="daily-label-txt">0 / 30 <i class="fas fa-bolt"></i></div>
+        <div class="daily-limit-bar"><div class="daily-limit-fill" id="daily-fill" style="width:0%"></div></div>
+        <button class="btn-play" id="btn-play" type="button" onclick="startGame()"><i class="fas fa-bolt"></i> JOUER</button>
+        <div class="how-to-play">
+          <h4>Comment jouer</h4>
+          <ul>
+            <li><i class="fas fa-bolt"></i> Clique rapidement sur les éclairs.</li>
+            <li><i class="fas fa-fire"></i> Enchaîne les clics pour augmenter ton multiplicateur.</li>
+            <li><i class="fas fa-stopwatch"></i> La partie dure 30 secondes.</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="game-arena-wrap" id="game-arena-wrap">
+        <div class="game-hud">
+          <div class="hud-timer" id="hud-timer">30</div>
+          <div class="hud-score">Score : <strong id="hud-score">0</strong></div>
+          <div class="hud-combo combo-1" id="hud-combo"><i class="fas fa-bolt"></i> × 1</div>
+        </div>
+        <div class="game-arena" id="game-arena">
+          <div class="game-arena-bg"></div>
+        </div>
+      </div>
+
+      <div class="game-results" id="game-results">
+        <div class="result-icon" id="res-icon"><i class="fas fa-bolt"></i></div>
+        <div class="result-title" id="res-title">Partie terminée !</div>
+        <div style="color:var(--text2);font-size:.85rem;margin-bottom:.25rem">Score</div>
+        <div class="result-score-big" id="res-score">0</div>
+        <div class="result-eclairs" id="res-eclairs">+ 0 <i class="fas fa-bolt"></i></div>
+        <div class="result-sub" id="res-sub"></div>
+        <div class="result-btns">
+          <button class="btn-play" style="max-width:140px;padding:.7rem 1rem;font-size:.9rem" onclick="restartGame()"><i class="fas fa-rotate"></i> Rejouer</button>
+          <button class="btn-sm btn-sm-ghost" style="padding:.7rem 1rem;border-radius:20px;cursor:pointer;font-family:'Space Grotesk',sans-serif;font-size:.85rem" onclick="showJeu()"><i class="fas fa-gamepad"></i> Tous les jeux</button>
+        </div>
+      </div>
+      </section>
+
+      <section class="arcade-panel arcade-play-panel" id="memory-panel" style="display:none">
+        <button class="arcade-back" type="button" onclick="showJeu()"><i class="fas fa-arrow-left"></i> Tous les jeux</button>
+        <div class="arcade-play-heading"><span class="arcade-play-icon arcade-memory"><i class="fas fa-clone"></i></span><div><h1>Paires ZAP</h1><p>Retrouve les quatre paires le plus vite possible.</p></div></div>
+        <div class="arcade-play-stats"><span>Coups <strong id="memory-moves">0</strong></span><span>Paires <strong id="memory-pairs">0 / 4</strong></span></div>
+        <div class="memory-grid" id="memory-grid"></div>
+        <div class="arcade-game-message" id="memory-message" aria-live="polite">Retourne deux cartes pour commencer.</div>
+        <button type="button" class="games-category-action" id="memory-restart" onclick="startMemoryGame()"><i class="fas fa-rotate"></i> Mélanger</button>
+      </section>
+
+      <section class="arcade-panel arcade-play-panel" id="reaction-panel" style="display:none">
+        <button class="arcade-back" type="button" onclick="showJeu()"><i class="fas fa-arrow-left"></i> Tous les jeux</button>
+        <div class="arcade-play-heading"><span class="arcade-play-icon arcade-reflex"><i class="fas fa-stopwatch"></i></span><div><h1>Réflexe éclair</h1><p>Attends que l’écran passe au vert avant d’appuyer.</p></div></div>
+        <div class="reaction-stage" id="reaction-stage">
+          <div class="reaction-message" id="reaction-message">Prêt à tester tes réflexes ?</div>
+          <button type="button" id="reaction-button" class="reaction-button" onclick="handleReactionClick()">Commencer</button>
+        </div>
+        <div class="arcade-play-stats"><span>Manche <strong id="reaction-round">0 / 5</strong></span><span>Dernier temps <strong id="reaction-last">—</strong></span></div>
+        <div class="arcade-game-message" id="reaction-message-summary" aria-live="polite">Une partie comporte cinq manches.</div>
+      </section>
+
+      <section class="arcade-panel arcade-play-panel" id="snake-panel" style="display:none">
+        <button class="arcade-back" type="button" onclick="showJeu()"><i class="fas fa-arrow-left"></i> Tous les jeux</button>
+        <div class="arcade-play-heading"><span class="arcade-play-icon arcade-snake"><i class="fas fa-worm"></i></span><div><h1>Snake ZAP</h1><p>Utilise les flèches ou glisse sur l’écran.</p></div></div>
+        <div class="arcade-play-stats"><span>Score <strong id="snake-score">0</strong></span><span>Record <strong id="snake-best">0</strong></span></div>
+        <canvas id="snake-canvas" class="snake-canvas" width="400" height="400" aria-label="Plateau du jeu Snake"></canvas>
+        <div class="snake-controls" aria-label="Commandes de direction">
+          <button type="button" onclick="setSnakeDirection('up')" aria-label="Vers le haut"><i class="fas fa-arrow-up"></i></button>
+          <button type="button" onclick="setSnakeDirection('left')" aria-label="Vers la gauche"><i class="fas fa-arrow-left"></i></button>
+          <button type="button" onclick="setSnakeDirection('down')" aria-label="Vers le bas"><i class="fas fa-arrow-down"></i></button>
+          <button type="button" onclick="setSnakeDirection('right')" aria-label="Vers la droite"><i class="fas fa-arrow-right"></i></button>
+        </div>
+        <div class="arcade-game-message" id="snake-message" aria-live="polite">Appuie sur une flèche ou utilise les boutons pour démarrer.</div>
+        <button type="button" class="games-category-action" id="snake-restart" onclick="startSnakeGame()" disabled><i class="fas fa-rotate"></i> Rejouer</button>
+      </section>
+
+      <section class="arcade-panel arcade-play-panel" id="tictactoe-panel" style="display:none">
+        <button class="arcade-back" type="button" onclick="showJeu()"><i class="fas fa-arrow-left"></i> Tous les jeux</button>
+        <div class="arcade-play-heading"><span class="arcade-play-icon arcade-tictactoe"><i class="fas fa-xmark"></i></span><div><h1>Morpion ZAP</h1><p>Tu joues avec les X contre l’ordinateur.</p></div></div>
+        <div class="tictactoe-grid" id="tictactoe-grid"></div>
+        <div class="arcade-game-message" id="tictactoe-message" aria-live="polite">À toi de jouer !</div>
+        <button type="button" class="games-category-action" onclick="startTicTacToe()"><i class="fas fa-rotate"></i> Nouvelle partie</button>
+      </section>
+
+      <section class="arcade-panel arcade-play-panel" id="2048-panel" style="display:none">
+        <button class="arcade-back" type="button" onclick="showJeu()"><i class="fas fa-arrow-left"></i> Tous les jeux</button>
+        <div class="arcade-play-heading"><span class="arcade-play-icon arcade-2048"><i class="fas fa-table-cells"></i></span><div><h1>2048 ZAP</h1><p>Utilise les flèches ou glisse sur le plateau.</p></div></div>
+        <div class="arcade-play-stats"><span>Score <strong id="2048-score">0</strong></span><span>Meilleur <strong id="2048-best">0</strong></span></div>
+        <div class="game-2048-grid" id="2048-grid" tabindex="0" aria-label="Plateau 2048"></div>
+        <div class="arcade-game-message" id="2048-message" aria-live="polite">Fusionne les cases jusqu’à atteindre 2048.</div>
+        <button type="button" class="games-category-action" onclick="start2048()"><i class="fas fa-rotate"></i> Nouvelle partie</button>
+      </section>
+    </div>
+
+
+    <div id="succes-view">
+      <div class="page-header">
+        <div class="page-title"><i class="fas fa-trophy"></i> Succès</div>
+        <div class="eclairs-balance"><span><i class="fas fa-bolt"></i></span><span id="succes-eclairs">0</span> éclairs</div>
+      </div>
+      <div class="succes-stats">
+        <div class="succes-stat"><div class="num" id="ach-count">0</div><div class="lbl">Débloqués</div></div>
+        <div class="succes-stat"><div class="num" id="ach-total">0</div><div class="lbl">Total</div></div>
+        <div class="succes-stat"><div class="num" id="ach-eclairs-earned" style="color:var(--zap)">0</div><div class="lbl"><i class="fas fa-bolt"></i> Gagnés</div></div>
+      </div>
+      <div class="achievements-grid" id="achievements-grid"></div>
+    </div>
+
+
+    <div id="boutique-view">
+      <div class="page-header">
+        <div class="page-title"><i class="fas fa-cart-shopping"></i> Boutique ZAP</div>
+        <div class="eclairs-balance"><span><i class="fas fa-bolt"></i></span><span id="boutique-eclairs">0</span> éclairs</div>
+      </div>
+      <div id="vip-active-info"></div>
+      <div class="shop-grid" id="shop-grid"></div>
+      <a class="shop-redeem-link" href="/redeem" onclick="event.preventDefault();showRedeem()">
+        <span class="shop-redeem-link-icon"><i class="fas fa-ticket"></i></span>
+        <span class="shop-redeem-link-copy"><strong>Tu as un code cadeau ?</strong><small>Saisis-le sur la page dédiée pour récupérer ta récompense.</small></span>
+        <span class="shop-redeem-link-action">Utiliser un code <i class="fas fa-arrow-right"></i></span>
+      </a>
+    </div>
+
+    <div id="redeem-view">
+      <div class="page-header">
+        <div class="page-title"><i class="fas fa-ticket"></i> Codes cadeaux</div>
+        <a class="redeem-back-link" href="/" onclick="event.preventDefault();showBoutique()"><i class="fas fa-arrow-left"></i> Retour à la boutique</a>
+      </div>
+      <section class="redeem-hero">
+        <div class="redeem-hero-icon"><i class="fas fa-gift"></i></div>
+        <h1>Récupère ta récompense</h1>
+        <p>Entre ton code reçu pour ajouter des éclairs ou du temps VIP à ton compte. Chaque code est utilisable une seule fois par compte ; les codes ne sont pas sensibles à la casse.</p>
+      </section>
+      <form class="shop-redeem-form" id="recovery-code-form" onsubmit="redeemRecoveryCode(event)">
+        <div class="shop-redeem-heading"><i class="fas fa-ticket"></i><div><strong>Tu as un code de récompense ?</strong><span>Utilise-le ici pour recevoir ton cadeau.</span></div></div>
+        <div class="shop-redeem-controls"><input id="recovery-code-input" type="text" required maxlength="32" autocomplete="off" placeholder="Saisis ton code cadeau" aria-label="Code de récompense"><button class="btn-buy" id="recovery-code-submit" type="submit">Utiliser le code</button></div>
+        <div class="shop-redeem-error" id="recovery-code-error" role="status"></div>
+      </form>
+    </div>
+
+    <div id="collaborations-view">
+      <div class="collaborations-hero">
+        <div class="games-eyebrow"><i class="fas fa-handshake"></i> Réseau ZAP</div>
+        <h1>Collaborations</h1>
+        <p>Découvre les partenaires et les projets qui partagent l'énergie de ZAP.</p>
+      </div>
+      <div class="collaborations-list" id="collaborations-list"></div>
+    </div>
+
+    <div id="ad-proposal-view">
+      <div class="ad-proposal-hero">
+        <div class="games-eyebrow"><i class="fas fa-bullhorn"></i> Visibilité ZAP</div>
+        <h1>Proposer une publicité</h1>
+        <p>Présente ton projet à la communauté. Chaque annonce est vérifiée par l’équipe avant d’apparaître dans le fil.</p>
+      </div>
+      <form class="ad-proposal-form" id="ad-proposal-form" onsubmit="submitAdProposal(event)">
+        <div class="ad-proposal-form-heading"><i class="fas fa-sparkles"></i><div><strong>Créer une annonce</strong><span>Les contenus trompeurs, illégaux ou inappropriés seront refusés.</span></div></div>
+        <div class="ad-proposal-fields">
+          <label>Nom de la marque ou du projet<input id="ad-brand" required maxlength="80" placeholder="Ex. Studio Nova"></label>
+          <label>Titre de l’annonce<input id="ad-title" required maxlength="100" placeholder="Une phrase qui attire l’attention"></label>
+          <label class="ad-proposal-wide">Description<textarea id="ad-description" required maxlength="500" rows="5" placeholder="Explique clairement ce que tu proposes..."></textarea><small><span id="ad-description-count">0</span>/500</small></label>
+          <label>Lien à visiter<input id="ad-link" type="url" required maxlength="500" placeholder="https://exemple.com"></label>
+          <label>Image (URL, optionnel)<input id="ad-image" type="url" maxlength="500" placeholder="https://exemple.com/image.jpg"></label>
+          <label>Email de contact<input id="ad-contact-email" type="email" required maxlength="160" placeholder="contact@exemple.com"></label>
+        </div>
+        <div class="ad-proposal-actions"><span><i class="fas fa-shield-halved"></i> Validation manuelle avant diffusion</span><button class="btn-sm btn-sm-zap" type="submit" id="ad-submit-btn"><i class="fas fa-paper-plane"></i> Envoyer pour validation</button></div>
+      </form>
+      <div class="ad-proposal-note"><i class="fas fa-circle-info"></i> Ton annonce sera visible dans le fil uniquement après acceptation par un administrateur.</div>
+    </div>
+
+    <div id="videos-view">
+      <div class="page-header videos-header">
+        <div class="page-title"><i class="fas fa-film"></i> Vidéos</div>
+        <div class="videos-header-actions">
+          <button class="btn-sm btn-sm-ghost" type="button" onclick="showCreatorStats()"><i class="fas fa-chart-line"></i> Stats Zappeur</button>
+          <button class="btn-sm btn-sm-zap" type="button" onclick="document.getElementById('vertical-video-upload-modal').classList.add('open')"><i class="fas fa-upload"></i> Publier un Short</button>
+        </div>
+      </div>
+      <div class="videos-toolbar">
+        <div class="videos-search-wrap"><i class="fas fa-magnifying-glass"></i><input id="vertical-video-search" type="search" placeholder="Rechercher une vidéo..." oninput="onVerticalVideoSearch()"></div>
+        <select id="vertical-video-status" onchange="onVerticalVideoStatus()" aria-label="Filtrer les vidéos par statut"><option value="all">Tous les statuts</option><option value="approved">Publiées</option><option value="pending">En attente</option><option value="scheduled">Programmées</option><option value="rejected">Rejetées</option></select>
+        <select id="vertical-video-sort" onchange="onVerticalVideoSort()" aria-label="Trier les vidéos"><option value="popular">Plus vues</option><option value="recent">Plus récentes</option><option value="liked">Plus aimées</option><option value="commented">Plus commentées</option></select>
+      </div>
+      <div class="shorts-feed-layout">
+        <div id="vertical-videos-list" class="vertical-videos-list"><div class="loading-spinner"><div class="spinner"></div>Chargement...</div></div>
+        <div id="vertical-video-navigation" class="vertical-video-navigation" role="group" aria-label="Navigation dans les Shorts" hidden>
+          <button id="vertical-video-previous" type="button" onclick="navigateVerticalVideo(-1)" aria-label="Short précédent" title="Short précédent"><i class="fas fa-arrow-up"></i></button>
+          <button id="vertical-video-next" type="button" onclick="navigateVerticalVideo(1)" aria-label="Short suivant" title="Short suivant"><i class="fas fa-arrow-down"></i></button>
+        </div>
+      </div>
+    </div>
+    <div id="creator-stats-view">
+      <div class="creator-stats-header">
+        <button class="btn-sm btn-sm-ghost" type="button" onclick="showVideos()"><i class="fas fa-arrow-left"></i> Retour aux Shorts</button>
+        <div class="page-title"><i class="fas fa-chart-line"></i> Statistiques Zappeur</div>
+        <p>Les performances de tes Shorts, visibles uniquement par toi.</p>
+      </div>
+      <div id="creator-stats-content" class="creator-stats-content" aria-live="polite"><div class="loading-spinner"><div class="spinner"></div>Chargement de tes statistiques...</div></div>
+    </div>
+
+    <div id="live-view">
+      <div id="live-dev-notice" class="live-empty" role="status" hidden>
+        <i class="fas fa-code"></i>
+        <strong>Le système Live est en cours de développement</strong>
+        <span>Les diffusions en direct sont temporairement désactivées. Elles seront de retour prochainement.</span>
+      </div>
+      <section class="live-hub" id="live-hub">
+        <div class="live-hero">
+          <div><div class="games-eyebrow"><i class="fas fa-tower-broadcast"></i> ZAP Live</div><h1>Le direct, sans filtre.</h1><p>Diffuse tes moments, échange avec ta communauté et récompense les spectateurs.</p></div>
+          <button class="btn-sm btn-sm-zap" type="button" onclick="openLiveCreator()"><i class="fas fa-video"></i> Démarrer un live</button>
+        </div>
+        <div class="live-toolbar"><div class="page-title"><i class="fas fa-signal"></i> Directs en cours</div><button class="live-refresh" type="button" onclick="loadLiveRooms()" title="Actualiser"><i class="fas fa-rotate"></i></button></div>
+        <div id="live-rooms-grid" class="live-rooms-grid"><div class="loading-spinner"><div class="spinner"></div>Recherche des directs...</div></div>
+      </section>
+      <section class="live-room" id="live-room" style="display:none">
+        <div class="live-room-topbar"><button class="edit-back" type="button" onclick="leaveLiveRoom()"><i class="fas fa-arrow-left"></i></button><div id="live-room-title">Live</div><span class="live-on-air"><i class="fas fa-circle"></i> EN DIRECT</span></div>
+        <div class="live-room-layout">
+          <div class="live-stage"><div class="live-video-wrap"><video id="live-video" autoplay playsinline></video><div class="live-video-empty" id="live-video-empty"><i class="fas fa-video-slash"></i><span>En attente de la vidéo...</span></div><div class="live-viewer-count"><i class="fas fa-eye"></i> <span id="live-viewer-count">0</span></div></div><div class="live-stage-actions"><button class="live-control" id="live-mic-btn" type="button" onclick="toggleLiveMic()"><i class="fas fa-microphone"></i></button><button class="live-control" id="live-cam-btn" type="button" onclick="toggleLiveCamera()"><i class="fas fa-video"></i></button><button class="live-control live-screen-btn" id="live-screen-btn" type="button" onclick="toggleLiveScreenShare()"><i class="fas fa-display"></i> Partager l’écran</button><button class="live-control live-react-main" type="button" onclick="sendLiveReaction('⚡')"><i class="fas fa-bolt"></i> Réagir</button><button class="live-control live-guest-btn" id="live-guest-btn" type="button" onclick="requestLiveGuest()"><i class="fas fa-user-plus"></i> Invité</button><button class="live-control live-end-btn" id="live-end-btn" type="button" onclick="endLiveRoom()"><i class="fas fa-stop"></i> Terminer</button></div><div class="live-reaction-row" id="live-reaction-row"></div></div>
+          <aside class="live-chat-panel"><div class="live-chat-head"><strong><i class="fas fa-comments"></i> Chat du live</strong><button type="button" onclick="toggleLiveChat()"><i class="fas fa-chevron-down"></i></button></div><div class="live-chat-messages" id="live-chat-messages"></div><form class="live-chat-form" onsubmit="sendLiveMessage(event)"><input id="live-chat-input" maxlength="300" placeholder="Écrire un message..." autocomplete="off"><button type="submit"><i class="fas fa-paper-plane"></i></button></form></aside>
+        </div>
+        <div class="live-room-info"><div><div class="live-room-kicker">Présentation</div><h2 id="live-room-description-title"></h2><p id="live-room-description"></p></div><div class="live-rewards"><strong><i class="fas fa-gift"></i> Récompense spectateur</strong><span>Gagne un éclair en soutenant le live</span><button class="btn-sm btn-sm-zap" type="button" onclick="rewardLiveHost()">+1 <i class="fas fa-bolt"></i></button></div></div>
+        <div class="live-guest-requests" id="live-guest-requests" style="display:none"><strong><i class="fas fa-user-plus"></i> Demandes d’invitation</strong><div id="live-guest-request-list"></div></div>
+      </section>
+    </div>
+
+    <section id="plus-view" class="plus-view" style="display:none" role="dialog" aria-labelledby="plus-menu-title" aria-modal="false" aria-hidden="true">
+      <header class="plus-header">
+        <div class="plus-heading-copy">
+          <h2 id="plus-menu-title">Plus</h2>
+        </div>
+        <button class="plus-close" type="button" aria-label="Fermer le menu Plus" onclick="closePlusMenu()"><i class="fas fa-xmark"></i></button>
+      </header>
+      <nav class="plus-grid" aria-label="Pages et services ZAP">
+        <button class="plus-card" type="button" onclick="showJeu()"><span class="plus-card-icon"><i class="fas fa-gamepad"></i></span><span class="plus-card-copy"><strong>Jeux</strong></span></button>
+        <button class="plus-card" type="button" onclick="showNotifications()"><span class="plus-card-icon"><i class="fas fa-bell"></i></span><span class="plus-card-copy"><strong>Notifications</strong></span><span class="notification-count-badge" id="notification-mobile-count" hidden></span></button>
+        <button class="plus-card" type="button" onclick="toggleIaChat()"><span class="plus-card-icon"><i class="fas fa-wand-magic-sparkles"></i></span><span class="plus-card-copy"><strong>IA ZAP</strong></span></button>
+        <button class="plus-card" type="button" onclick="showVideos()"><span class="plus-card-icon"><i class="fas fa-film"></i></span><span class="plus-card-copy"><strong>Vidéos</strong></span></button>
+        <button class="plus-card" type="button" onclick="showLive()"><span class="plus-card-icon"><i class="fas fa-tower-broadcast"></i></span><span class="plus-card-copy"><strong>Live</strong></span></button>
+        <button class="plus-card" type="button" onclick="showSucces()"><span class="plus-card-icon"><i class="fas fa-trophy"></i></span><span class="plus-card-copy"><strong>Succès</strong></span></button>
+        <button class="plus-card" type="button" onclick="showBoutique()"><span class="plus-card-icon"><i class="fas fa-cart-shopping"></i></span><span class="plus-card-copy"><strong>Boutique</strong></span></button>
+        <button class="plus-card" type="button" onclick="showAfk()"><span class="plus-card-icon"><i class="fas fa-moon"></i></span><span class="plus-card-copy"><strong>Écran AFK</strong></span></button>
+        <button class="plus-card" type="button" onclick="showClans()"><span class="plus-card-icon"><i class="fas fa-flag"></i></span><span class="plus-card-copy"><strong>Clans</strong></span></button>
+        <button class="plus-card" type="button" onclick="showCommunities()"><span class="plus-card-icon"><i class="fas fa-layer-group"></i></span><span class="plus-card-copy"><strong>Communautés</strong></span></button>
+        <button class="plus-card" type="button" onclick="showCollaborations()"><span class="plus-card-icon"><i class="fas fa-handshake"></i></span><span class="plus-card-copy"><strong>Collaborations</strong></span></button>
+        <button class="plus-card" type="button" onclick="showAdProposal()"><span class="plus-card-icon"><i class="fas fa-bullhorn"></i></span><span class="plus-card-copy"><strong>Proposer une pub</strong></span></button>
+        <button class="plus-card" type="button" onclick="showCommunityHub()"><span class="plus-card-icon"><i class="fas fa-users"></i></span><span class="plus-card-copy"><strong>Communauté</strong></span></button>
+        <button class="plus-card" type="button" onclick="manageSiteAnalyticsConsent()"><span class="plus-card-icon"><i class="fas fa-shield-halved"></i></span><span class="plus-card-copy"><strong>Confidentialité</strong></span></button>
+        <button class="plus-card" id="plus-admin-link" type="button" style="display:none" onclick="openAdminPanel()"><span class="plus-card-icon"><i class="fas fa-fire"></i></span><span class="plus-card-copy"><strong>Administration</strong></span></button>
+      </nav>
+    </section>
+
+    <section id="community-view" style="display:none">
+      <header class="community-hero">
+        <div class="games-eyebrow"><i class="fas fa-users"></i> Réseau ZAP</div>
+        <h1>La communauté</h1>
+        <p>Découvre des créateurs, retrouve tes abonnements et explore les espaces ZAP.</p>
+      </header>
+      <nav class="community-tabs" role="tablist" aria-label="Espaces de la communauté">
+        <button class="community-tab active" id="community-tab-discover" type="button" role="tab" aria-selected="true" aria-controls="community-panel-discover" onclick="selectCommunityTab('discover')"><i class="fas fa-compass"></i> Découvrir</button>
+        <button class="community-tab" id="community-tab-subscriptions" type="button" role="tab" aria-selected="false" aria-controls="community-panel-subscriptions" onclick="selectCommunityTab('subscriptions')"><i class="fas fa-user-check"></i> Abonnements <span id="community-subscription-count" class="community-tab-count"></span></button>
+        <button class="community-tab" id="community-tab-exclusive" type="button" role="tab" aria-selected="false" aria-controls="community-panel-exclusive" onclick="selectCommunityTab('exclusive')"><i class="fas fa-lock"></i> Exclusifs</button>
+        <button class="community-tab" id="community-tab-spaces" type="button" role="tab" aria-selected="false" aria-controls="community-panel-spaces" onclick="selectCommunityTab('spaces')"><i class="fas fa-layer-group"></i> Espaces ZAP</button>
+      </nav>
+      <section id="community-panel-discover" class="community-panel" role="tabpanel" aria-labelledby="community-tab-discover">
+        <div class="community-panel-head">
+          <div><h2>Créateurs ZAP</h2><p>Abonne-toi ou envoie un soutien avec tes éclairs.</p></div>
+          <button id="community-create-toggle" class="btn-sm btn-sm-zap" type="button" onclick="toggleCreatorForm()"><i class="fas fa-star"></i> Devenir créateur</button>
+        </div>
+        <form id="community-create-form" class="community-form" onsubmit="enableCreatorAccount(event)" hidden>
+          <label for="community-creator-bio">Présente ton espace créateur</label>
+          <textarea id="community-creator-bio" maxlength="160" rows="3" required placeholder="En quelques mots, que vas-tu partager ?"></textarea>
+          <div class="community-form-actions"><small>160 caractères maximum</small><button class="btn-sm btn-sm-zap" type="submit"><i class="fas fa-check"></i> Créer mon espace</button></div>
+        </form>
+        <label class="community-search"><i class="fas fa-magnifying-glass"></i><span class="sr-only">Rechercher un créateur</span><input id="community-search" type="search" placeholder="Rechercher un créateur..." autocomplete="off"></label>
+        <div id="community-creators" class="creator-grid"></div>
+      </section>
+      <section id="community-panel-subscriptions" class="community-panel" role="tabpanel" aria-labelledby="community-tab-subscriptions" hidden>
+        <div class="community-panel-head"><div><h2>Mes abonnements</h2><p>Les créateurs que tu suis sont réunis ici.</p></div></div>
+        <div id="community-subscriptions" class="creator-grid"></div>
+      </section>
+      <section id="community-panel-exclusive" class="community-panel" role="tabpanel" aria-labelledby="community-tab-exclusive" hidden>
+        <div class="community-panel-head">
+          <div><h2>Contenus exclusifs</h2><p>Les publications de tes créateurs abonnés.</p></div>
+          <button id="community-publish-toggle" class="btn-sm btn-sm-zap" type="button" onclick="toggleExclusiveForm()" hidden><i class="fas fa-pen"></i> Publier</button>
+        </div>
+        <form id="community-publish-form" class="community-form" onsubmit="publishExclusiveContent(event)" hidden>
+          <label for="community-exclusive-title">Titre</label>
+          <input id="community-exclusive-title" type="text" maxlength="100" required placeholder="Donne un titre à ta publication">
+          <label for="community-exclusive-content">Contenu réservé à tes abonnés</label>
+          <textarea id="community-exclusive-content" maxlength="2000" rows="5" required placeholder="Partage quelque chose avec ta communauté..."></textarea>
+          <div class="community-form-actions"><small>2 000 caractères maximum</small><button class="btn-sm btn-sm-zap" type="submit"><i class="fas fa-lock"></i> Publier</button></div>
+        </form>
+        <div id="community-exclusive"></div>
+      </section>
+      <section id="community-panel-spaces" class="community-panel" role="tabpanel" aria-labelledby="community-tab-spaces" hidden>
+        <div class="community-panel-head"><div><h2>Explore les espaces ZAP</h2><p>Retrouve les autres façons de participer à la vie de la communauté.</p></div></div>
+        <div class="community-spaces-grid">
+          <button class="community-space-card" type="button" onclick="showClans()"><span class="community-space-icon"><i class="fas fa-flag"></i></span><strong>Clans</strong><small>Rejoins un groupe et avance ensemble.</small><span class="community-space-link">Explorer <i class="fas fa-arrow-right"></i></span></button>
+          <button class="community-space-card" type="button" onclick="showLive()"><span class="community-space-icon"><i class="fas fa-tower-broadcast"></i></span><strong>Lives</strong><small>Retrouve les créateurs en direct.</small><span class="community-space-link">Voir les lives <i class="fas fa-arrow-right"></i></span></button>
+          <button class="community-space-card" type="button" onclick="showVideos()"><span class="community-space-icon"><i class="fas fa-film"></i></span><strong>Vidéos</strong><small>Découvre les vidéos publiées sur ZAP.</small><span class="community-space-link">Voir les vidéos <i class="fas fa-arrow-right"></i></span></button>
+          <button class="community-space-card" type="button" onclick="showCollaborations()"><span class="community-space-icon"><i class="fas fa-handshake"></i></span><strong>Collaborations</strong><small>Explore les projets et partenaires.</small><span class="community-space-link">Découvrir <i class="fas fa-arrow-right"></i></span></button>
+        </div>
+      </section>
+    </section>
+
+    <section id="servers-view" class="servers-view" aria-labelledby="servers-title" style="display:none">
+      <header class="servers-hero">
+        <div>
+          <span class="servers-kicker"><i class="fas fa-bolt"></i> TON ESPACE, TES RÈGLES</span>
+          <h1 id="servers-title">Communautés</h1>
+          <p>Crée ton serveur, ouvre des salons et rassemble les gens autour de tes passions.</p>
+        </div>
+        <button class="btn-sm btn-sm-zap" type="button" onclick="openServerCreateModal()"><i class="fas fa-plus"></i> Créer un serveur</button>
+      </header>
+      <div class="servers-directory-toolbar">
+        <label class="servers-search"><i class="fas fa-magnifying-glass"></i><span class="sr-only">Rechercher un serveur</span><input id="servers-search-input" type="search" placeholder="Rechercher une communauté..." oninput="filterCommunityServers()" autocomplete="off"></label>
+        <div class="servers-category-filters" id="servers-category-filters" aria-label="Filtrer par catégorie"></div>
+      </div>
+      <section class="servers-section" id="my-servers-section" hidden>
+        <div class="servers-section-heading"><div><span class="servers-kicker">TES ESPACES</span><h2>Mes communautés</h2></div><span class="servers-section-count" id="my-servers-count">0</span></div>
+        <div class="servers-grid" id="my-servers-grid"></div>
+      </section>
+      <section class="servers-section">
+        <div class="servers-section-heading"><div><span class="servers-kicker">À DÉCOUVRIR</span><h2>Serveurs publics</h2></div><span class="servers-section-count" id="public-servers-count">0</span></div>
+        <div class="servers-grid" id="public-servers-grid"><div class="servers-loading"><i class="fas fa-spinner fa-spin"></i> Chargement des communautés...</div></div>
+      </section>
+
+      <section class="server-detail" id="server-detail" hidden>
+        <header class="server-detail-header">
+          <button class="server-back-btn" type="button" onclick="backToCommunityServers()"><i class="fas fa-arrow-left"></i> Tous les serveurs</button>
+          <div class="server-detail-identity"><span class="server-detail-icon" id="server-detail-icon"><i class="fas fa-people-group"></i></span><div><h2 id="server-detail-name"></h2><p id="server-detail-description"></p></div></div>
+          <div class="server-detail-actions" id="server-detail-actions"></div>
+        </header>
+        <nav class="server-detail-tabs" aria-label="Contenu de la communauté">
+          <button class="server-detail-tab active" id="server-tab-channels" type="button" onclick="switchCommunityServerTab('channels')"><i class="fas fa-hashtag"></i> Salons</button>
+          <button class="server-detail-tab" id="server-tab-members" type="button" onclick="switchCommunityServerTab('members')"><i class="fas fa-users"></i> Membres <span id="server-members-tab-count"></span></button>
+          <button class="server-detail-tab" id="server-tab-events" type="button" onclick="switchCommunityServerTab('events')"><i class="fas fa-calendar-days"></i> Événements</button>
+        </nav>
+        <div class="server-detail-panel" id="server-panel-channels">
+          <aside class="server-channel-sidebar">
+            <div class="server-channel-heading"><span>Salons</span><button id="server-create-channel-btn" type="button" onclick="createCommunityChannel()" aria-label="Créer un salon" hidden><i class="fas fa-plus"></i></button></div>
+            <div class="server-channel-list" id="server-channel-list"></div>
+          </aside>
+          <section class="server-chat-panel">
+            <header class="server-chat-header"><div><h3 id="server-channel-name"># général</h3><p id="server-channel-topic"></p></div><span class="server-live-dot">En direct</span></header>
+            <div class="server-chat-messages" id="server-chat-messages" aria-live="polite"></div>
+            <form class="server-chat-composer" id="server-chat-form" onsubmit="sendCommunityServerMessage(event)">
+              <label class="sr-only" for="server-chat-input">Message du salon</label>
+              <input id="server-chat-input" type="text" maxlength="1000" placeholder="Écrire dans le salon..." autocomplete="off">
+              <button type="submit" aria-label="Envoyer le message"><i class="fas fa-paper-plane"></i></button>
+            </form>
+          </section>
+        </div>
+        <section class="server-members-panel" id="server-panel-members" hidden><div class="server-panel-heading"><div><span class="servers-kicker">L’ÉQUIPE</span><h3>Membres</h3></div><span id="server-member-count"></span></div><div class="server-members-list" id="server-members-list"></div></section>
+        <section class="server-events-panel" id="server-panel-events" hidden>
+          <div class="server-panel-heading"><div><span class="servers-kicker">ON SE RETROUVE</span><h3>Événements</h3></div><button class="btn-sm btn-sm-zap" id="server-create-event-btn" type="button" onclick="openServerEventModal()" hidden><i class="fas fa-plus"></i> Créer un événement</button></div>
+          <div class="server-events-list" id="server-events-list"></div>
+        </section>
+      </section>
+    </section>
+
+    <div class="modal-overlay" id="server-create-modal" role="dialog" aria-modal="true" aria-labelledby="server-create-title">
+      <form class="modal-box server-modal" onsubmit="createCommunityServer(event)">
+        <div class="modal-header"><div class="modal-title" id="server-create-title"><i class="fas fa-layer-group"></i> Créer ta communauté</div><button class="modal-close" type="button" onclick="closeServerCreateModal()" aria-label="Fermer"><i class="fas fa-xmark"></i></button></div>
+        <div class="modal-body">
+          <label class="server-form-field">Nom du serveur<input id="server-create-name" type="text" maxlength="50" required placeholder="Ex. Les passionnés de jeux"></label>
+          <label class="server-form-field">Description<textarea id="server-create-description" maxlength="240" rows="3" placeholder="De quoi parle ta communauté ?"></textarea></label>
+          <label class="server-form-field">Catégorie<select id="server-create-category"><option value="Jeux vidéo">Jeux vidéo</option><option value="Création">Création</option><option value="Musique">Musique</option><option value="Tech">Tech</option><option value="Discussion">Discussion</option><option value="Autre">Autre</option></select></label>
+          <p class="server-form-hint">Ton serveur sera public et créé avec un salon <strong># général</strong>. Tu en seras le propriétaire.</p>
+          <p class="server-form-error" id="server-create-error" role="alert"></p>
+        </div>
+        <div class="modal-footer"><button class="btn-sm btn-sm-ghost" type="button" onclick="closeServerCreateModal()">Annuler</button><button class="btn-sm btn-sm-zap" id="server-create-submit" type="submit"><i class="fas fa-plus"></i> Créer le serveur</button></div>
+      </form>
+    </div>
+
+    <div class="modal-overlay" id="server-event-modal" role="dialog" aria-modal="true" aria-labelledby="server-event-title">
+      <form class="modal-box server-modal" onsubmit="createCommunityServerEvent(event)">
+        <div class="modal-header"><div class="modal-title" id="server-event-title"><i class="fas fa-calendar-plus"></i> Organiser un événement</div><button class="modal-close" type="button" onclick="closeServerEventModal()" aria-label="Fermer"><i class="fas fa-xmark"></i></button></div>
+        <div class="modal-body">
+          <label class="server-form-field">Nom de l’événement<input id="server-event-name" type="text" maxlength="80" required placeholder="Ex. Soirée jeux ZAP"></label>
+          <label class="server-form-field">Description<textarea id="server-event-description" maxlength="400" rows="3" placeholder="Donne les détails utiles..."></textarea></label>
+          <label class="server-form-field">Date et heure<input id="server-event-date" type="datetime-local" required></label>
+          <p class="server-form-error" id="server-event-error" role="alert"></p>
+        </div>
+        <div class="modal-footer"><button class="btn-sm btn-sm-ghost" type="button" onclick="closeServerEventModal()">Annuler</button><button class="btn-sm btn-sm-zap" id="server-event-submit" type="submit"><i class="fas fa-calendar-plus"></i> Publier l’événement</button></div>
+      </form>
+    </div>
+
+    <section id="afk-view" class="afk-view" aria-label="Écran AFK" style="display:none">
+      <div class="afk-screen">
+        <div class="afk-image" aria-hidden="true"></div>
+        <div class="afk-content">
+          <div class="afk-kicker"><i class="fas fa-moon"></i> Mode AFK</div>
+          <h1 class="afk-title">ZAP</h1>
+          <p class="afk-description">Reste sur cet écran : tu gagnes <strong>1 éclair chaque minute</strong>.</p>
+          <div class="afk-reward-card" aria-live="polite">
+            <div class="afk-reward-total"><i class="fas fa-bolt"></i><strong id="afk-session-earned">0</strong><span>gagnés cette session</span></div>
+            <div class="afk-daily-total"><span>Aujourd’hui</span><strong id="afk-daily-earned">0 / 60 éclairs</strong></div>
+            <div class="afk-progress-track"><span id="afk-progress"></span></div>
+            <p id="afk-status" role="status">Prochain éclair dans 1:00</p>
+          </div>
+          <button class="afk-exit-button" type="button" onclick="showFeed()"><i class="fas fa-arrow-left"></i> Quitter l’écran AFK</button>
+        </div>
+      </div>
+    </section>
+
+    <div class="modal-overlay" id="live-create-modal" role="dialog" aria-modal="true" aria-labelledby="live-create-title-label">
+      <form class="modal-box" onsubmit="submitLiveCreation(event)">
+        <div class="modal-header">
+          <div class="modal-title" id="live-create-title-label"><i class="fas fa-video"></i> Créer un live</div>
+          <button class="modal-close" type="button" onclick="closeLiveCreator()" aria-label="Fermer"><i class="fas fa-xmark"></i></button>
+        </div>
+        <div class="modal-body">
+          <div class="form-group">
+            <label for="live-create-title">Titre du live</label>
+            <input id="live-create-title" type="text" maxlength="80" autocomplete="off">
+          </div>
+          <div class="form-group">
+            <label for="live-create-description">Description</label>
+            <textarea id="live-create-description" class="live-create-description" maxlength="240"></textarea>
+          </div>
+          <p id="live-create-error" class="live-create-error" role="alert" hidden></p>
+        </div>
+        <div class="modal-footer">
+          <button class="btn-sm btn-sm-ghost" type="button" onclick="closeLiveCreator()">Annuler</button>
+          <button class="btn-sm btn-sm-zap" id="live-create-submit" type="submit"><i class="fas fa-video"></i> Démarrer le live</button>
+        </div>
+      </form>
+    </div>
+    
+
+
+  <div id="clans-view">
+    <div id="clans-lobby">
+      <div class="clans-hero">
+        <div class="clans-hero-title"><i class="fas fa-flag"></i> Clans</div>
+        <div class="clans-hero-sub">Rejoins ou crée ton clan pour jouer, partager et progresser ensemble.</div>
+        <div class="clans-hero-stats">
+          <div class="clans-hero-stat"><i class="fas fa-flag"></i> <strong id="clans-total-count">0</strong> clans</div>
+          <div class="clans-hero-stat"><i class="fas fa-users"></i> <strong id="clans-total-members">0</strong> membres</div>
+        </div>
+        <button class="btn-sm btn-sm-zap" onclick="showCreateClan()" style="margin-top:1rem"><i class="fas fa-plus"></i> Créer un clan</button>
+      </div>
+
+      <div id="my-clan-banner" style="display:none"></div>
+
+      <div class="clan-search-wrap">
+        <span class="clan-search-icon"><i class="fas fa-search"></i></span>
+        <input class="clan-search-input" id="clan-search-input" type="text" placeholder="Rechercher un clan par nom ou tag..." oninput="onClanSearch()">
+      </div>
+
+      <div class="clan-tabs">
+        <button class="clan-tab active" id="ctab-tous" onclick="switchClanTab('tous')"><i class="fas fa-th-list"></i> Tous</button>
+        <button class="clan-tab" id="ctab-classement" onclick="switchClanTab('classement')"><i class="fas fa-trophy"></i> Classement</button>
+      </div>
+
+      <div id="clans-grid"></div>
+    </div>
+
+    <div id="clan-detail" style="display:none">
+      <div class="clan-detail-header">
+        <button class="edit-back" onclick="backToClans()"><i class="fas fa-arrow-left"></i></button>
+        <div id="clan-detail-nav"></div>
+      </div>
+
+      <div class="clan-banner" id="clan-banner">
+        <div class="clan-banner-bg">
+          <div class="clan-banner-bg-main" id="clan-banner-bg"></div>
+          <div class="clan-banner-pattern"></div>
+        </div>
+        <canvas class="clan-canvas" id="clan-canvas"></canvas>
+        <div class="clan-banner-content">
+          <div class="clan-banner-tag" id="clan-banner-tag">TAG</div>
+          <div class="clan-banner-name" id="clan-banner-name">Nom du clan</div>
+          <div class="clan-banner-desc" id="clan-banner-desc"></div>
+        </div>
+      </div>
+
+      <div class="clan-detail-bar">
+        <div class="clan-bar-stat"><i class="fas fa-users"></i> <strong id="cd-member-count">0</strong> membres</div>
+        <div class="clan-bar-stat"><i class="fas fa-newspaper"></i> <strong id="cd-wallposts">0</strong> posts</div>
+        <div class="clan-bar-stat"><i class="fas fa-trophy"></i> <strong id="cd-ranking">#0</strong></div>
+        <div class="clan-level-wrap">
+          <span class="clan-level-badge" id="cd-level-badge">Niv.1</span>
+          <div class="clan-xp-bar"><div class="clan-xp-fill" id="cd-xp-fill" style="width:0%"></div></div>
+        </div>
+        <div id="clan-detail-actions"></div>
+      </div>
+
+      <div class="clan-detail-tabs">
+        <button class="cd-tab active" id="cdtab-wall" onclick="switchClanDetailTab('wall')"><i class="fas fa-newspaper"></i> Mur</button>
+        <button class="cd-tab" id="cdtab-members" onclick="switchClanDetailTab('members')"><i class="fas fa-users"></i> Membres</button>
+        <button class="cd-tab" id="cdtab-chat" onclick="switchClanDetailTab('chat')"><i class="fas fa-comments"></i> Chat</button>
+      </div>
+
+      <div id="cd-wall">
+        <div class="cd-wall-compose">
+          <textarea class="cd-wall-textarea" id="cd-wall-input" placeholder="Publier sur le mur du clan..." maxlength="300"></textarea>
+          <button class="cd-wall-compose-btn" onclick="postClanWall()"><i class="fas fa-paper-plane"></i></button>
+        </div>
+        <div id="cd-wall-posts"></div>
+      </div>
+
+      <div id="cd-members" style="display:none">
+        <div class="cd-members-search-wrap">
+          <span class="clan-search-icon"><i class="fas fa-search"></i></span>
+          <input class="cd-members-search-input" id="cd-members-search-input" type="text" placeholder="Rechercher un membre..." oninput="onClanMemberSearch()">
+        </div>
+        <div class="cd-members-stats" id="cd-members-stats"></div>
+        <div class="cd-members-list" id="cd-members-list"></div>
+      </div>
+
+      <div id="cd-chat" style="display:none">
+        <div class="cd-chat-header"><i class="fas fa-comments"></i> Chat du clan</div>
+        <div class="cd-chat-messages" id="cd-chat-messages"></div>
+        <div class="cd-chat-input-row">
+          <input class="cd-chat-input" id="cd-chat-input" placeholder="Message du clan..." maxlength="300" onkeydown="if(event.key==='Enter')sendClanChat()"/>
+          <button class="cd-chat-send" onclick="sendClanChat()"><i class="fas fa-paper-plane"></i></button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+    <aside class="right-col">
+      <div class="widget-card">
+        <div class="widget-title">Qui suivre</div>
+        <div id="suggestions-container"><div class="loading-spinner" style="padding:.75rem"><div class="spinner"></div></div></div>
+        <div class="sidebar-legal"><a href="legal.html" target="_blank"><i class="fas fa-scale-balanced"></i> Mentions légales</a></div>
+      </div>
+      <div class="auth-download-banner">
+        <i class="fas fa-download"></i>
+        <span>Télécharge l'app ZAP pour Windows</span>
+        <a href="https://github.com/MonsieurCoin/zap/releases/download/v.1/ZAP.Setup.1.0.3.exe" download class="auth-download-btn">Télécharger</a>
+      </div>
+    </aside>
+
+    <div id="messages-view" style="display:none">
+      <div class="messages-layout">
+        <div class="messages-sidebar">
+          <div class="messages-sidebar-header">
+            <div class="page-title" style="font-size:1rem"><i class="fas fa-envelope"></i> Messages</div>
+            <button class="messages-create-group" type="button" onclick="openGroupCreateModal()" aria-label="Créer un groupe"><i class="fas fa-users"></i><span>Nouveau groupe</span></button>
+          </div>
+          <div id="group-invitations-list"></div>
+          <div id="conversations-list"></div>
+        </div>
+        <div class="messages-main" id="messages-main">
+          <div class="messages-empty" id="messages-empty">
+            <div style="font-size:3rem;margin-bottom:.5rem"><i class="fas fa-envelope"></i></div>
+            <div style="color:var(--text2)">Sélectionne une conversation</div>
+          </div>
+          <div class="messages-thread" id="messages-thread" style="display:none">
+            <div class="thread-header" id="thread-header"></div>
+            <div class="thread-messages" id="thread-messages"></div>
+            <div class="msg-image-preview" id="msg-image-preview" hidden aria-live="polite">
+              <img id="msg-image-preview-image" alt="">
+              <div class="msg-image-preview-copy"><strong id="msg-image-preview-name"></strong><span id="msg-image-preview-details"></span></div>
+              <button class="msg-audio-discard-btn" id="msg-image-remove-btn" type="button" onclick="discardMessageImage()" aria-label="Retirer la pièce jointe"><i class="fas fa-xmark"></i></button>
+            </div>
+            <div class="msg-audio-status" id="msg-audio-status" role="status" aria-live="polite" style="display:none">
+              <div class="msg-audio-preview-copy"><span id="msg-audio-status-text"></span><audio class="msg-audio-preview" id="msg-audio-preview" controls preload="metadata" hidden></audio></div>
+              <button class="msg-audio-discard-btn" id="msg-audio-discard-btn" type="button" onclick="discardVoiceMessage()" aria-label="Supprimer le message vocal"><i class="fas fa-trash"></i></button>
+            </div>
+            <div class="thread-input-row">
+              <button class="thread-img-btn" type="button" onclick="document.getElementById('msg-img-input').click()" title="Envoyer une image" aria-label="Envoyer une image"><i class="fas fa-image"></i></button>
+              <input type="file" id="msg-img-input" accept="image/*" onchange="handleMessageImageSelect(event)" style="display:none">
+              <button class="thread-img-btn thread-gif-btn" type="button" onclick="document.getElementById('msg-gif-input').click()" title="Envoyer un GIF depuis ton appareil" aria-label="Envoyer un GIF">GIF</button>
+              <input type="file" id="msg-gif-input" accept="image/gif,.gif" onchange="handleMessageImageSelect(event)" style="display:none">
+              <button class="thread-img-btn" id="msg-emoji-btn" type="button" onclick="toggleMessageEmojiPicker()" title="Insérer un émoji" aria-label="Insérer un émoji" aria-expanded="false" aria-controls="message-emoji-picker"><i class="fas fa-face-smile"></i></button>
+              <div class="message-emoji-picker" id="message-emoji-picker" role="group" aria-label="Choisir un émoji" hidden></div>
+              <button class="thread-img-btn thread-audio-btn" id="msg-audio-btn" type="button" onclick="toggleVoiceRecording()" title="Enregistrer un message vocal" aria-label="Enregistrer un message vocal"><i class="fas fa-microphone"></i></button>
+              <input class="thread-input" id="thread-input" placeholder="Écrire un message..." maxlength="500" onkeydown="handleMessageInputKeydown(event)"/>
+              <button class="thread-send-btn" id="msg-send-btn" type="button" onclick="sendMessage()" aria-label="Envoyer le message"><i class="fas fa-paper-plane"></i></button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="modal-overlay" id="group-create-modal" role="dialog" aria-modal="true" aria-labelledby="group-create-title">
+      <form class="modal-box messages-group-modal" onsubmit="submitGroupCreate(event)">
+        <div class="modal-header">
+          <div class="modal-title" id="group-create-title"><i class="fas fa-users"></i> Créer un groupe</div>
+          <button class="modal-close" type="button" onclick="closeGroupCreateModal()" aria-label="Fermer"><i class="fas fa-xmark"></i></button>
+        </div>
+        <div class="modal-body">
+          <label class="messages-group-field">Nom du groupe<input id="group-create-name" type="text" maxlength="60" required placeholder="Ex. Les amis"></label>
+          <label class="messages-group-field">Photo du groupe (URL, facultatif)<input id="group-create-photo" type="url" maxlength="1000" placeholder="https://..."></label>
+          <label class="messages-group-field">Inviter des membres<input id="group-create-handles" type="text" maxlength="1000" required placeholder="pseudo1, pseudo2"></label>
+          <p class="messages-group-help">Jusqu’à 5 invitations à la fois. Les personnes doivent être abonnées mutuellement à toi et accepter l’invitation.</p>
+          <div class="messages-group-error" id="group-create-error" role="alert"></div>
+        </div>
+        <div class="modal-footer">
+          <button class="btn-sm btn-sm-ghost" type="button" onclick="closeGroupCreateModal()">Annuler</button>
+          <button class="btn-sm btn-sm-zap" id="group-create-submit" type="submit"><i class="fas fa-plus"></i> Créer le groupe</button>
+        </div>
+      </form>
+    </div>
+
+    <div class="modal-overlay" id="group-manage-modal" role="dialog" aria-modal="true" aria-labelledby="group-manage-title">
+      <div class="modal-box messages-group-modal">
+        <div class="modal-header">
+          <div class="modal-title" id="group-manage-title"><i class="fas fa-users-gear"></i> Gérer le groupe</div>
+          <button class="modal-close" type="button" onclick="closeGroupManageModal()" aria-label="Fermer"><i class="fas fa-xmark"></i></button>
+        </div>
+        <div class="modal-body">
+          <div class="messages-group-summary">
+            <div class="messages-group-summary-avatar" id="group-manage-avatar" aria-hidden="true"><i class="fas fa-users"></i></div>
+            <div class="messages-group-summary-copy"><strong id="group-manage-summary-name">Groupe</strong><span id="group-manage-summary-count">Chargement des membres…</span></div>
+          </div>
+          <div id="group-admin-controls">
+            <section class="messages-group-section messages-group-settings-section">
+              <div class="messages-group-section-heading"><strong>Informations du groupe</strong></div>
+              <form id="group-settings-form" class="messages-group-settings-form" onsubmit="saveGroupSettings(event)">
+                <label class="messages-group-field">Nom du groupe<input id="group-manage-name" type="text" maxlength="60" required oninput="updateGroupPreview()"></label>
+                <label class="messages-group-field">Photo du groupe (URL, facultatif)<input id="group-manage-photo" type="url" maxlength="1000" placeholder="https://..." oninput="updateGroupPreview()"></label>
+                <button class="btn-sm btn-sm-zap" type="submit"><i class="fas fa-floppy-disk"></i> Enregistrer</button>
+              </form>
+            </section>
+            <section class="messages-group-section">
+              <div class="messages-group-section-heading"><strong>Inviter des membres</strong><span class="messages-group-section-count" id="group-capacity-count"></span></div>
+              <form id="group-invite-form" class="messages-group-invite-form" onsubmit="inviteGroupMembers(event)">
+                <label class="messages-group-field">Pseudos, séparés par des virgules<input id="group-manage-handles" type="text" maxlength="1000" placeholder="pseudo1, pseudo2"></label>
+                <button class="btn-sm btn-sm-zap" type="submit"><i class="fas fa-user-plus"></i> Inviter</button>
+              </form>
+              <p class="messages-group-help">Jusqu’à 5 invitations à la fois. Les membres et invitations en attente sont limités à 50.</p>
+            </section>
+            <section class="messages-group-section">
+              <div class="messages-group-section-heading"><strong>Membres</strong><span class="messages-group-section-count" id="group-members-count">0</span></div>
+              <div id="group-members-list"></div>
+            </section>
+            <section class="messages-group-section">
+              <div class="messages-group-section-heading"><strong>Invitations en attente</strong><span class="messages-group-section-count" id="group-pending-count">0</span></div>
+              <div id="group-pending-list"></div>
+            </section>
+          </div>
+          <section class="messages-group-danger" id="group-delete-section" style="display:none">
+            <strong>Zone dangereuse</strong>
+            <p>Seul le créateur peut supprimer ce groupe. L’historique Firestore et les invitations seront effacés définitivement. Les fichiers médias déjà envoyés sur Cloudinary ne sont pas supprimés.</p>
+            <div class="messages-group-danger-actions">
+              <button class="btn-sm btn-sm-danger" id="group-delete-start" type="button" onclick="showGroupDeleteConfirmation()">Supprimer le groupe</button>
+            </div>
+            <div id="group-delete-confirmation" style="display:none">
+              <label class="messages-group-field">Tape <strong id="group-delete-group-name"></strong> pour confirmer
+                <input id="group-delete-confirm-name" type="text" maxlength="60" autocomplete="off">
+              </label>
+              <div class="messages-group-danger-actions">
+                <button class="btn-sm btn-sm-ghost" type="button" onclick="cancelGroupDeleteConfirmation()">Annuler</button>
+                <button class="btn-sm btn-sm-danger" id="group-delete-confirm-button" type="button" onclick="deleteCurrentGroup()">Effacer définitivement</button>
+              </div>
+            </div>
+            <p class="messages-group-delete-status" id="group-delete-status" role="status"></p>
+            <div class="messages-group-error" id="group-delete-error" role="alert"></div>
+          </section>
+          <div class="messages-group-error" id="group-manage-error" role="alert"></div>
+        </div>
+      </div>
+    </div>
+
+</div>
+</div>
+
+<div class="modal-overlay" id="settings-modal">
+  <div class="modal-box settings-modal-box" role="dialog" aria-modal="true" aria-labelledby="settings-title">
+    <div class="modal-header"><div class="modal-title" id="settings-title"><i class="fas fa-gear"></i> Paramètres</div><button class="modal-close" type="button" onclick="closeSettings()" aria-label="Fermer"><i class="fas fa-xmark"></i></button></div>
+    <div class="modal-body settings-body">
+      <div class="settings-section"><div class="settings-section-title">Apparence</div><div class="theme-choice-list" id="theme-choice-list"></div><label class="settings-option"><span><i class="fas fa-wand-magic-sparkles"></i><span><strong>Réduire les animations</strong><small>Limiter les mouvements visuels.</small></span></span><input id="settings-reduced-motion" type="checkbox" onchange="previewSettings()"><span class="settings-switch"></span></label></div>
+      <div class="settings-section"><div class="settings-section-title">Confort</div><label class="settings-option"><span><i class="fas fa-text-height"></i><span><strong>Texte agrandi</strong><small>Améliorer la lisibilité des contenus.</small></span></span><input id="settings-large-text" type="checkbox" onchange="previewSettings()"><span class="settings-switch"></span></label><label class="settings-option"><span><i class="fas fa-compress"></i><span><strong>Mode compact</strong><small>Afficher davantage de contenu à l’écran.</small></span></span><input id="settings-compact-mode" type="checkbox" onchange="previewSettings()"><span class="settings-switch"></span></label></div>
+      <div class="settings-section"><div class="settings-section-title">Notifications</div><p class="settings-help">Choisis les alertes affichées dans ZAP. Le mode Ne pas déranger masque aussi ton statut en ligne.</p><label class="settings-option"><span><i class="fas fa-moon"></i><span><strong>Ne pas déranger</strong><small>Masquer les badges de notifications et mon statut en ligne.</small></span></span><input id="settings-do-not-disturb" type="checkbox"><span class="settings-switch"></span></label><div class="settings-notification-options"><label><input id="settings-notify-follow" type="checkbox"><span>Nouveaux abonnés</span></label><label><input id="settings-notify-like" type="checkbox"><span>Likes</span></label><label><input id="settings-notify-comment" type="checkbox"><span>Commentaires et réponses</span></label><label><input id="settings-notify-message" type="checkbox"><span>Messages privés</span></label><label><input id="settings-notify-live" type="checkbox"><span>Lives des abonnements</span></label></div></div>
+      <div class="settings-section"><div class="settings-section-title">Sécurité et confiance</div><div class="security-status" id="security-status"></div><div class="settings-account-email" id="settings-current-email"></div><div class="settings-inline-form"><label>Nouvelle adresse e-mail<input id="settings-new-email" type="email" autocomplete="email" placeholder="nouvelle@exemple.com"></label><button class="settings-action" type="button" onclick="changeEmail()"><i class="fas fa-at"></i> Modifier l’adresse</button></div><div class="settings-inline-form"><label>Nouveau mot de passe<input id="settings-new-password" type="password" autocomplete="new-password" minlength="6" placeholder="6 caractères minimum"></label><label>Confirmer le mot de passe<input id="settings-confirm-password" type="password" autocomplete="new-password" minlength="6" placeholder="Retaper le mot de passe"></label><button class="settings-action" type="button" onclick="changePassword()"><i class="fas fa-key"></i> Modifier le mot de passe</button></div><button class="settings-action" type="button" onclick="sendVerificationEmail()"><i class="fas fa-envelope-circle-check"></i> Vérifier mon adresse e-mail</button><button class="settings-action" id="two-factor-button" type="button" onclick="setupTwoFactor()"><i class="fas fa-shield-halved"></i> Activer la double authentification</button><section id="two-factor-setup" class="two-factor-setup" aria-labelledby="two-factor-setup-title" hidden><h3 id="two-factor-setup-title">Configurer l’application d’authentification</h3><p>Ajoute cette clé dans Google Authenticator, Microsoft Authenticator ou une application compatible, puis saisis le code à 6 chiffres affiché. Garde cette clé secrète.</p><div class="two-factor-key-row"><input id="two-factor-secret" type="text" readonly aria-label="Clé secrète de configuration"><button class="settings-action" type="button" onclick="copyTwoFactorSecret()" aria-label="Copier la clé secrète"><i class="fas fa-copy"></i> Copier</button></div><form id="two-factor-enroll-form" onsubmit="confirmTwoFactorEnrollment(event)"><label for="two-factor-enroll-code">Code de vérification</label><input id="two-factor-enroll-code" type="text" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" placeholder="000000" required><div class="two-factor-error" id="two-factor-error" role="status" aria-live="polite"></div><div class="two-factor-actions"><button class="settings-action" type="button" onclick="cancelTwoFactorSetup()">Annuler</button><button class="settings-action two-factor-confirm" id="two-factor-confirm" type="submit"><i class="fas fa-shield-halved"></i> Confirmer l’activation</button></div></form></section><button class="settings-action" type="button" onclick="exportMyData()"><i class="fas fa-download"></i> Exporter mes données</button><label class="settings-option"><span><i class="fas fa-eye-slash"></i><span><strong>Profil privé</strong><small>Limiter la visibilité de ton profil.</small></span></span><input id="settings-private-profile" type="checkbox" onchange="previewSettings()"><span class="settings-switch"></span></label><label class="settings-option"><span><i class="fas fa-arrow-right-from-bracket"></i><span><strong>Confirmer la sortie d’un live</strong><small>Éviter de quitter une diffusion par erreur.</small></span></span><input id="settings-confirm-live-exit" type="checkbox" onchange="previewSettings()"><span class="settings-switch"></span></label><button class="settings-action" type="button" onclick="resetLocalSettings()"><i class="fas fa-rotate-left"></i> Réinitialiser les préférences</button></div>
+      <div class="settings-section"><div class="settings-section-title">Personnalisation</div><button class="settings-action" type="button" onclick="closeSettings();showBoutique()"><i class="fas fa-palette"></i> Acheter des thèmes dans la boutique</button></div>
+      <div class="settings-section"><div class="settings-section-title">Confidentialité</div><p class="settings-help">Les statistiques de fréquentation sont facultatives. Tu peux modifier ton choix à tout moment.</p><button class="settings-action" type="button" onclick="manageSiteAnalyticsConsent()"><i class="fas fa-chart-line"></i> Gérer le suivi des visites</button></div>
+      <div class="settings-section"><div class="settings-section-title">Compte</div><button class="settings-action settings-action-danger" type="button" onclick="closeSettings();doLogout()"><i class="fas fa-right-from-bracket"></i> Se déconnecter</button><button class="settings-action settings-action-delete" type="button" onclick="deleteAccount()"><i class="fas fa-user-slash"></i> Supprimer mon compte</button></div>
+    </div>
+    <div class="modal-footer settings-footer"><button class="btn-sm btn-sm-ghost" type="button" onclick="closeSettings()">Annuler</button><button class="btn-sm btn-sm-zap" type="button" onclick="saveSettings()"><i class="fas fa-check"></i> Enregistrer</button></div>
+  </div>
+</div>
+
+
+<div id="lightbox"><img id="lightbox-img" src="" alt=""/><video id="lightbox-video" style="display:none;max-width:90vw;max-height:90vh;border-radius:10px" controls autoplay></video></div>
+
+<div id="toast-stack"></div>
+<section id="ia-floating-chat" aria-label="Chat IA ZAP">
+  <div class="ia-floating-head"><strong><i class="fas fa-wand-magic-sparkles"></i> IA ZAP</strong><button type="button" onclick="toggleIaChat()" aria-label="Fermer le chat IA"><i class="fas fa-xmark"></i></button></div>
+  <div class="ia-floating-log" id="ia-floating-logs" aria-live="polite"><div class="ia-floating-empty">Pose-moi une question.</div></div>
+  <form class="ia-floating-form" onsubmit="send(event, 'ia-floating-msg', 'ia-floating-logs')"><input id="ia-floating-msg" type="text" maxlength="1000" placeholder="Écrire à l'IA..." autocomplete="off" aria-label="Message à l'IA"><button type="submit" aria-label="Envoyer"><i class="fas fa-paper-plane"></i></button></form>
+</section>
+<button id="ia-floating-btn" type="button" onclick="toggleIaChat()" title="Ouvrir l'IA ZAP" aria-label="Ouvrir l'IA ZAP"><i class="fas fa-wand-magic-sparkles"></i></button>
+<button id="toast-history-btn" type="button" onclick="showNotifications()" title="Notifications" aria-label="Ouvrir les notifications"><i class="fas fa-bell"></i><span class="notification-count-badge" id="notification-fab-count" hidden></span></button>
+<div id="toast-history-panel">
+  <div class="toast-history-header">
+    <span>Historique</span>
+    <button onclick="document.getElementById('toast-history-panel').classList.remove('open')"><i class="fas fa-xmark"></i></button>
+  </div>
+  <div id="toast-history-list"></div>
+</div>
+
+
+<nav id="mobile-nav">
+  <button class="mobile-nav-btn active" id="mobile-nav-home" onclick="showFeed()"><span class="icon"><i class="fas fa-house"></i></span>Accueil</button>
+  <button class="mobile-nav-btn" id="mobile-nav-profile" onclick="showMyProfile()"><span class="icon"><i class="fas fa-user"></i></span>Profil</button>
+  <button class="mobile-nav-btn" id="mob-search-btn" onclick="showSearch()"><span class="icon"><i class="fas fa-magnifying-glass"></i></span>Chercher</button>
+  <button class="mobile-nav-btn" id="mobile-nav-messages" onclick="showMessages()"><span class="icon"><i class="fas fa-envelope"></i></span>Messages<span class="notification-count-badge message-nav-count" id="message-mobile-nav-count" aria-label="Nouveau message" title="Nouveau message" hidden>1</span></button>
+  <button class="mobile-nav-btn" id="mobile-nav-plus" type="button" aria-haspopup="dialog" aria-expanded="false" aria-controls="plus-view" onclick="showPlus()"><span class="icon"><i class="fas fa-ellipsis"></i></span>Plus</button>
+</nav>
+<div id="ach-toast">
+  <div class="ach-t-icon" id="ach-t-icon"><i class="fas fa-trophy"></i></div>
+  <div class="ach-t-title">Succès débloqué !</div>
+  <div class="ach-t-name" id="ach-t-name">...</div>
+  <div class="ach-t-reward" id="ach-t-reward">+0 <i class="fas fa-bolt"></i></div>
+</div>
+
+<div class="modal-overlay" id="story-composer-modal">
+  <div class="modal-box story-composer-box">
+    <div class="modal-header"><div class="modal-title"><i class="fas fa-camera"></i> Nouvelle story</div><button class="modal-close" onclick="closeStoryComposer()"><i class="fas fa-xmark"></i></button></div>
+    <form class="modal-body" onsubmit="publishStory(event)">
+      <label class="story-file-picker"><i class="fas fa-cloud-arrow-up"></i><span id="story-file-label">Choisir une image ou une vidéo (facultatif)</span><input id="story-file" type="file" accept="image/*,video/*" onchange="previewStoryFile(event)"></label>
+      <label class="story-text-label" for="story-text">Texte de la story <span>Seul ou avec un média</span></label>
+      <textarea class="story-text-input" id="story-text" maxlength="500" rows="4" placeholder="Écris ce que tu veux partager…" oninput="updateStoryPreview()"></textarea>
+      <div id="story-preview"></div>
+      <div id="story-error" class="auth-error"></div>
+      <button class="btn btn-zap" type="submit"><i class="fas fa-paper-plane"></i> Publier pendant 24 h</button>
+    </form>
+  </div>
+</div>
+
+<div class="modal-overlay" id="story-viewer-modal">
+  <div class="story-viewer-box"><button class="modal-close story-viewer-close" onclick="closeStoryViewer()"><i class="fas fa-xmark"></i></button><div id="story-viewer-content"></div></div>
+</div>
+
+<div class="modal-overlay" id="confirm-modal">
+  <div class="modal-box" style="max-width:380px;text-align:center">
+    <div class="modal-body">
+      <div id="confirm-msg" style="font-size:1rem;margin:1rem 0"></div>
+    </div>
+    <div class="modal-footer" style="justify-content:center;gap:.75rem">
+      <button class="btn-sm btn-sm-ghost" id="confirm-cancel">Annuler</button>
+      <button class="btn-sm btn-sm-zap" id="confirm-ok"><i class="fas fa-circle-check"></i> Confirmer</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="reject-post-modal" role="dialog" aria-modal="true" aria-labelledby="reject-post-title">
+  <form class="modal-box" id="reject-post-form">
+    <div class="modal-header"><div class="modal-title" id="reject-post-title"><i class="fas fa-comment-slash"></i> Motif du rejet</div></div>
+    <div class="modal-body">
+      <p class="reject-post-help">Cette raison sera envoyée à l’auteur avec la notification de rejet.</p>
+      <textarea id="reject-post-reason" class="reject-post-reason" maxlength="500" required placeholder="Explique pourquoi ce Zap est rejeté…"></textarea>
+      <p class="reject-post-error" id="reject-post-error" hidden>Indique un motif avant de rejeter ce Zap.</p>
+    </div>
+    <div class="modal-footer">
+      <button class="btn-sm btn-sm-ghost" id="reject-post-cancel" type="button">Annuler</button>
+      <button class="btn-sm btn-sm-zap" type="submit"><i class="fas fa-trash-can"></i> Rejeter le Zap</button>
+    </div>
+  </form>
+</div>
+
+<div class="modal-overlay" id="rejected-post-popup" role="dialog" aria-modal="true" aria-labelledby="rejected-post-title">
+  <div class="modal-box rejected-post-popup-box">
+    <div class="modal-header">
+      <div class="modal-title" id="rejected-post-title"><i class="fas fa-circle-exclamation"></i> Ton Zap a été rejeté</div>
+      <button class="modal-close" type="button" onclick="closeRejectedPostPopup()" aria-label="Fermer"><i class="fas fa-xmark"></i></button>
+    </div>
+    <div class="modal-body">
+      <div class="rejected-post-preview" id="rejected-post-preview"></div>
+      <section class="rejected-post-reason"><strong><i class="fas fa-comment-dots"></i> Motif du rejet</strong><p id="rejected-post-reason"></p></section>
+    </div>
+    <div class="modal-footer"><button class="btn-sm btn-sm-zap" type="button" onclick="closeRejectedPostPopup()">Compris</button></div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="share-modal">
+  <div class="modal-box" style="max-width:400px">
+    <div class="modal-header">
+      <div class="modal-title"><i class="fas fa-share-nodes"></i> Partager</div>
+      <button class="modal-close" onclick="closeShareModal()"><i class="fas fa-xmark"></i></button>
+    </div>
+    <div class="modal-body" style="padding:1rem">
+      <div class="share-grid" id="share-grid">
+        <button class="share-option" onclick="shareTo('twitter')">
+          <span class="share-icon" style="background:#1DA1F2"><i class="fab fa-twitter"></i></span>
+          <span class="share-label">Twitter / X</span>
+        </button>
+        <button class="share-option" onclick="shareTo('facebook')">
+          <span class="share-icon" style="background:#1877F2"><i class="fab fa-facebook-f"></i></span>
+          <span class="share-label">Facebook</span>
+        </button>
+        <button class="share-option" onclick="shareTo('whatsapp')">
+          <span class="share-icon" style="background:#25D366"><i class="fab fa-whatsapp"></i></span>
+          <span class="share-label">WhatsApp</span>
+        </button>
+        <button class="share-option" onclick="shareTo('telegram')">
+          <span class="share-icon" style="background:#0088CC"><i class="fab fa-telegram-plane"></i></span>
+          <span class="share-label">Telegram</span>
+        </button>
+        <button class="share-option" onclick="shareTo('copy')">
+          <span class="share-icon" style="background:var(--text3)"><i class="fas fa-link"></i></span>
+          <span class="share-label">Copier le lien</span>
+        </button>
+        <button class="share-option" id="share-native-btn" style="display:none" onclick="shareTo('native')">
+          <span class="share-icon" style="background:var(--zap);color:#000"><i class="fas fa-share-nodes"></i></span>
+          <span class="share-label">Partager...</span>
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="modal-overlay shared-post-modal" id="shared-post-modal" role="dialog" aria-modal="true" aria-labelledby="shared-post-title" onclick="if(event.target===this)closeSharedPost()">
+  <div class="modal-box shared-post-modal-box">
+    <div class="modal-header">
+      <div class="modal-title" id="shared-post-title"><i class="fas fa-bolt"></i> Zap partagé</div>
+      <button class="modal-close" type="button" onclick="closeSharedPost()" aria-label="Fermer"><i class="fas fa-xmark"></i></button>
+    </div>
+    <div class="shared-post-modal-body" id="shared-post-container"></div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="follow-modal">
+  <div class="modal-box" style="max-width:420px">
+    <div class="modal-header">
+      <div class="modal-title" id="follow-modal-title"><i class="fas fa-users"></i> <span id="follow-modal-label"></span></div>
+      <button class="modal-close" onclick="closeFollowModal()"><i class="fas fa-xmark"></i></button>
+    </div>
+    <div class="modal-body" style="padding:.5rem 0" id="follow-modal-list"></div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="create-clan-modal">
+    <div class="modal-box" style="max-width:440px">
+      <div class="modal-header">
+        <div class="modal-title"><i class="fas fa-flag"></i> Créer un clan</div>
+        <button class="modal-close" onclick="closeCreateClan()"><i class="fas fa-xmark"></i></button>
+      </div>
+      <div class="modal-body">
+        <div class="form-group"><label>Nom du clan</label><input type="text" id="cc-name" maxlength="30" placeholder="Ex: FURY Gaming"/></div>
+        <div class="form-group"><label>Tag</label>
+          <div class="cc-tag-row">
+            <span class="cc-tag-prefix">[</span>
+            <input type="text" id="cc-tag" maxlength="6" placeholder="FURY" style="width:80px;text-align:center;text-transform:uppercase" oninput="this.value=this.value.toUpperCase().replace(/[^A-Z0-9]/g,'')"/>
+            <span class="cc-tag-suffix">]</span>
+          </div>
+        </div>
+        <div class="form-group"><label>Description</label><textarea id="cc-desc" maxlength="200" rows="3" placeholder="Décris ton clan, ses valeurs, les jeux pratiqués..."></textarea></div>
+        <div class="form-group"><label>Couleur du clan</label>
+          <div class="cc-color-row">
+            <input type="color" id="cc-color" value="#FFE000">
+            <span id="cc-color-label">Jaune ZAP</span>
+          </div>
+        </div>
+      </div>
+      <div id="cc-error" style="color:var(--red);font-size:.82rem;padding:.5rem 0;text-align:center"></div>
+      <div class="modal-footer">
+        <button class="btn-sm btn-sm-ghost" onclick="closeCreateClan()">Annuler</button>
+        <button class="btn-sm btn-sm-zap" id="cc-submit" onclick="createClan()"><i class="fas fa-flag"></i> Créer le clan</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal-overlay" id="edit-clan-modal">
+    <div class="modal-box" style="max-width:440px">
+      <div class="modal-header">
+        <div class="modal-title"><i class="fas fa-pen"></i> Modifier le clan</div>
+        <button class="modal-close" onclick="closeEditClan()"><i class="fas fa-xmark"></i></button>
+      </div>
+      <div class="modal-body">
+        <div class="form-group"><label>Nom du clan</label><input type="text" id="ec-name" maxlength="30"/></div>
+        <div class="form-group"><label>Tag (non modifiable)</label><input type="text" id="ec-tag" readonly style="opacity:.6"/></div>
+        <div class="form-group"><label>Description</label><textarea id="ec-desc" maxlength="200" rows="3"></textarea></div>
+        <div class="form-group"><label>Couleur</label>
+          <div class="cc-color-row">
+            <input type="color" id="ec-color">
+            <span id="ec-color-label"></span>
+          </div>
+        </div>
+        <div class="form-group"><label>Type de clan</label>
+          <select id="ec-join-type" class="ec-select">
+            <option value="open">Public (ouvert à tous)</option>
+            <option value="invite">Privé (sur invitation)</option>
+          </select>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn-sm btn-sm-ghost" onclick="closeEditClan()">Annuler</button>
+        <button class="btn-sm btn-sm-zap" onclick="saveEditClan()"><i class="fas fa-floppy-disk"></i> Sauvegarder</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal-overlay" id="clan-modo-modal" role="dialog" aria-modal="true" aria-labelledby="clan-modo-modal-title">
+    <div class="modal-box clan-modo-modal-box">
+      <div class="modal-header">
+        <div class="modal-title"><i class="fas fa-user-shield"></i> <span id="clan-modo-modal-title">Permissions du modérateur</span></div>
+        <button class="modal-close" type="button" onclick="closeClanModoSettings()" aria-label="Fermer"><i class="fas fa-xmark"></i></button>
+      </div>
+      <div class="modal-body">
+        <p class="clan-modo-help">Choisis les actions que ce modérateur pourra effectuer. Le chef garde toujours toutes les permissions.</p>
+        <div class="clan-modo-permissions">
+          <label class="clan-modo-permission">
+            <input type="checkbox" id="clan-modo-manageMembers">
+            <span><strong>Gérer les membres</strong><small>Retirer les membres simples du clan.</small></span>
+          </label>
+          <label class="clan-modo-permission">
+            <input type="checkbox" id="clan-modo-moderateWall">
+            <span><strong>Modérer le mur</strong><small>Supprimer les publications du mur.</small></span>
+          </label>
+          <label class="clan-modo-permission">
+            <input type="checkbox" id="clan-modo-moderateChat">
+            <span><strong>Modérer le chat</strong><small>Supprimer les messages du chat.</small></span>
+          </label>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn-sm btn-sm-ghost clan-modo-demote" id="clan-modo-demote" type="button" onclick="demoteClanModo()">Retirer le rôle</button>
+        <button class="btn-sm btn-sm-ghost" type="button" onclick="closeClanModoSettings()">Annuler</button>
+        <button class="btn-sm btn-sm-zap" type="button" onclick="saveClanModoSettings()"><i class="fas fa-floppy-disk"></i> <span id="clan-modo-save-label">Enregistrer</span></button>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal-overlay" id="vertical-video-upload-modal">
+    <div class="modal-box" style="max-width:440px">
+      <div class="modal-header"><div class="modal-title"><i class="fas fa-film"></i> Publier un Short</div><button class="modal-close" type="button" onclick="document.getElementById('vertical-video-upload-modal').classList.remove('open')"><i class="fas fa-xmark"></i></button></div>
+      <form class="modal-body vertical-video-upload-form" onsubmit="uploadVerticalVideo(event)">
+        <label>Short vertical (100 Mo max)<input id="vertical-video-file" type="file" accept="video/*" required></label>
+        <label>Titre<input id="vertical-video-title" maxlength="80" required placeholder="Titre de la vidéo"></label>
+        <label>Description<textarea id="vertical-video-description" maxlength="500" rows="4" placeholder="Décris ta vidéo..."></textarea></label>
+        <div id="vertical-video-upload-error" class="auth-error" style="display:block"></div>
+        <button class="btn btn-zap" type="submit"><i class="fas fa-upload"></i> Publier le Short</button>
+      </form>
+    </div>
+  </div>
+
+  <div class="update-popup" id="update-popup" role="dialog" aria-modal="true" aria-labelledby="update-popup-title">
+    <div class="update-popup-box">
+      <div class="update-spoiler-media" id="update-spoiler-media" hidden><img id="update-spoiler-image" alt=""><span><i class="fas fa-eye"></i> Spoiler</span></div>
+      <div class="update-popup-icon"><i class="fas fa-bolt"></i></div>
+      <h3 id="update-popup-title"></h3>
+      <p id="update-popup-spoiler-text" class="update-popup-spoiler-text"></p>
+      <div class="update-popup-notes" id="update-popup-notes-wrap" hidden><strong><i class="fas fa-sparkles"></i> Notes de mise à jour</strong><p id="update-popup-notes"></p></div>
+      <button class="btn-buy update-popup-dismiss" type="button" onclick="dismissUpdatePopup()">Compris !</button>
+    </div>
+  </div>
+
+  <div class="modal-overlay reward-popup" id="recovery-reward-popup" role="dialog" aria-modal="true" aria-labelledby="recovery-reward-title">
+    <div class="modal-box reward-popup-box">
+      <div class="modal-header"><div class="modal-title"><i class="fas fa-gift"></i> Récompense reçue !</div><button class="modal-close" type="button" onclick="closeRecoveryRewardPopup()"><i class="fas fa-xmark"></i></button></div>
+      <div class="modal-body reward-popup-body"><div class="reward-popup-icon"><i class="fas fa-circle-check"></i></div><h2 id="recovery-reward-title">Code utilisé</h2><p id="recovery-reward-description"></p><button class="btn-buy" type="button" onclick="closeRecoveryRewardPopup()">Génial !</button></div>
+    </div>
+  </div>
+
+  <aside class="site-analytics-consent" id="site-analytics-consent" aria-label="Préférences de confidentialité" hidden>
+    <p>Avec ton accord, ZAP compte une visite par session et par jour et estime une région depuis le fuseau horaire de ton navigateur. Aucune adresse IP n’est enregistrée dans ces statistiques. Refuser ne limite pas l’accès au site. <a href="legal.html#privacy" target="_blank" rel="noopener">En savoir plus</a>.</p>
+    <div class="site-analytics-consent-actions">
+      <button type="button" class="admin-btn" onclick="chooseSiteAnalyticsConsent(false)">Refuser</button>
+      <button type="button" class="admin-btn admin-btn-green" onclick="chooseSiteAnalyticsConsent(true)">Accepter</button>
+    </div>
+  </aside>
+
+<script src="https://www.gstatic.com/firebasejs/10.13.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.13.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.13.2/firebase-firestore-compat.js"></script>
+<script src="js/config.js?v=1.3.21"></script>
+<script src="js/site-analytics.js?v=1.0.2"></script>
+<script>
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('/service-worker.js').catch(error => {
+      console.error('PWA service worker registration failed:', error);
+    });
+  });
+}
+</script>
+<script src="js/upload.js?v=1.0.9"></script>
+<script src="js/text.js?v=1.0.4"></script>
+<script src="js/polls.js?v=1.0.2"></script>
+<script src="js/audio.js"></script>
+<script src="js/compose.js?v=1.1.4"></script>
+<script src="js/circles.js?v=1.0.1"></script>
+<script src="js/feed.js?v=1.1.14"></script>
+<script src="js/profile.js?v=1.2.12"></script>
+<script src="js/search.js?v=1.1.5"></script>
+<script src="js/stories.js?v=1.0.2"></script>
+<script src="js/settings.js?v=1.0.11"></script>
+<script src="js/notifications.js?v=1.0.7"></script>
+<script src="js/auth.js?v=1.1.25"></script>
+<script src="js/app.js"></script>
+<script src="js/admin.js?v=1.3.9"></script>
+<script src="js/clans.js?v=1.0.2"></script>
+<script src="js/game.js?v=1.1.2"></script>
+<script src="js/shop.js?v=1.1.6"></script>
+<script src="js/afk.js?v=1.0.1"></script>
+<script src="js/collab.js"></script>
+<script src="js/ads.js?v=1.0.4"></script>
+<script src="js/community.js?v=1.1.2"></script>
+<script src="js/communities.js?v=1.0.0"></script>
+<script src="js/videos.js?v=1.1.11"></script>
+<script src="js/messages.js?v=1.0.11"></script>
+<script src="js/live.js?v=1.0.8"></script>
+<script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+<script src="js/ia.js"></script>
+<script src="js/view.js?v=1.1.6"></script>
+<script src="js/tuto.js?v=1.0.2"></script>
+<script src="js/routes.js?v=1.2.6"></script>
+</body>
+</html>

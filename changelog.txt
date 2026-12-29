@@ -1,0 +1,30 @@
+ZAP 26.9.0 — 26 décembre 2026
+
+Nouveautés et améliorations
+- Messages privés : suppression de ses propres messages avec confirmation.
+- Messages privés : aperçu des images et GIFs avant envoi, aperçu audio des messages vocaux enregistrés et sélecteur d’émojis.
+- Messages privés : badge pour les messages non lus dans la navigation et notifications PC lorsque ZAP est ouvert, avec l’autorisation du navigateur.
+- Groupes : gestion plus lisible des informations, des membres, des rôles et des invitations en attente.
+- Recherche : le filtre « Youtubeurs » cible désormais le grade correspondant en base de données.
+- Grades : remplacement de l’icône VIP par l’image vip.png.
+- Profils et navigation : retrait du logo ZAP dans les bandeaux, suppression des éléments saisonniers et simplification du menu Plus.
+
+ZAP 26.8.0 — 23 décembre 2026
+
+Nouveautés et améliorations
+- Messages privés : enregistrement et envoi de messages vocaux.
+- Connexion : ajout de Discord, avec possibilité de lier le compte depuis les paramètres de sécurité.
+- Connexion : boutons GitHub et Discord alignés sur une même ligne.
+- Paramètres : affichage des méthodes de connexion associées au compte.
+- Panneau admin : affichage de la méthode utilisée à l’inscription et de la méthode ainsi que la date de dernière connexion.
+- Pour les comptes existants, la méthode d’inscription peut rester inconnue si elle n’avait pas été enregistrée auparavant.
+
+ZAP 26.7.1 — 20 décembre 2026
+
+Nouveautés et améliorations
+- Menu Plus simplifié et compact, avec des raccourcis plus discrets.
+- Boutons Paramètres et Déconnexion masqués sur PC et conservés dans le menu mobile.
+- Responsive amélioré sur téléphone et tablette, avec une navigation adaptée aux petits écrans.
+- Correction de l’affichage de la liste et des conversations dans Messages sur mobile.
+- Harmonisation de l’apparence entre les principales pages de ZAP.
+- Ajout de statistiques de fréquentation et de régions estimées depuis le navigateur, accessibles depuis le panneau admin avec consentement des visiteurs.

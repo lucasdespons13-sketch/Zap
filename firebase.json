@@ -1,0 +1,7 @@
+{
+  "firestore": {
+    "rules": "régles firebase.txt",
+    "indexes": "firestore.indexes.json"
+  }
+}
+

@@ -1,0 +1,3028 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function hasActiveBan(userId) {
+      let userPath = /databases/$(database)/documents/users/$(userId);
+      let userData = exists(userPath) ? get(userPath).data : {};
+      let bannedUntil = userData.get('bannedUntil', null);
+      return userData.get('banned', false) == true
+        && (
+          bannedUntil == null
+          || !(bannedUntil is timestamp)
+          || bannedUntil > request.time
+        );
+    }
+    function isEmailVerified() {
+      return request.auth != null
+        && request.auth.token.email_verified == true
+        && !hasActiveBan(request.auth.uid);
+    }
+
+    function isAdmin() {
+      return isEmailVerified() &&
+             exists(/databases/$(database)/documents/admins/$(request.auth.uid));
+    }
+    function isAdminMember() {
+      return isAdmin();
+    }
+    function isModo() {
+      return isEmailVerified() && (
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid)) ||
+        exists(/databases/$(database)/documents/modos/$(request.auth.uid))
+      );
+    }
+    function isMaintenanceEnabled() {
+      let maintenancePath = /databases/$(database)/documents/site_content/maintenance;
+      return exists(maintenancePath)
+        && get(maintenancePath).data.get('enabled', false) == true;
+    }
+    function roleHasPermission(role, permission) {
+      let rolePath = /databases/$(database)/documents/adminRoles/$(role);
+      let defaultPermission = role == 'admin'
+        || (role == 'modo' && permission in ['moderation', 'videos', 'reports', 'audit']);
+      return exists(rolePath)
+        ? get(rolePath).data.get('permissions', {}).get(permission, defaultPermission) == true
+        : defaultPermission;
+    }
+    function memberGradePermissionRole() {
+      let userPath = /databases/$(database)/documents/users/$(request.auth.uid);
+      let grade = exists(userPath) ? get(userPath).data.get('grade', 'zappeur') : 'zappeur';
+      let vipExpiry = exists(userPath) ? get(userPath).data.get('vipExpiry', null) : null;
+      let vipActive = vipExpiry is timestamp
+        ? vipExpiry > request.time
+        : vipExpiry == null && grade == 'vip';
+      let activeGrade = grade == 'vip'
+        ? (vipActive ? 'vip' : 'zappeur')
+        : grade == 'zappeur' && vipActive ? 'vip' : grade;
+      let resolvedGrade = activeGrade in ['zappeur', 'vip', 'modo', 'admin', 'créateur', 'dev', 'custom', 'fonda', 'coeur']
+        || exists(/databases/$(database)/documents/grades/$(activeGrade))
+        ? activeGrade
+        : 'zappeur';
+      return resolvedGrade in ['admin', 'modo'] ? 'zappeur' : resolvedGrade;
+    }
+    function permissionRoleForUser() {
+      return isAdminMember() ? 'admin'
+        : exists(/databases/$(database)/documents/modos/$(request.auth.uid)) ? 'modo'
+        : memberGradePermissionRole();
+    }
+    function hasAdminPermission(permission) {
+      return isEmailVerified() && (
+        (permission == 'manageAccess' && isAdminMember())
+        || (
+          exists(/databases/$(database)/documents/adminMemberPermissions/$(request.auth.uid))
+          && get(/databases/$(database)/documents/adminMemberPermissions/$(request.auth.uid))
+            .data.get('permissions', {}).keys().hasAny([permission])
+          && get(/databases/$(database)/documents/adminMemberPermissions/$(request.auth.uid))
+            .data.permissions.get(permission, false) == true
+        )
+        || (
+          !exists(/databases/$(database)/documents/adminMemberPermissions/$(request.auth.uid))
+          || !get(/databases/$(database)/documents/adminMemberPermissions/$(request.auth.uid))
+            .data.get('permissions', {}).keys().hasAny([permission])
+        ) && (
+          permission != 'manageAccess'
+          && roleHasPermission(permissionRoleForUser(), permission)
+        )
+      );
+    }
+    function validPermissionMap(permissions) {
+      return permissions is map
+        && permissions.keys().hasOnly([
+          'dashboard', 'users', 'grades', 'posts', 'moderation', 'ads', 'videos',
+          'stories', 'reports', 'audit', 'collaborations', 'updates', 'recoveryCodes', 'eclairs',
+          'profileBoxColors', 'analytics'
+        ])
+        && permissions.get('dashboard', false) is bool
+        && permissions.get('users', false) is bool
+        && permissions.get('grades', false) is bool
+        && permissions.get('posts', false) is bool
+        && permissions.get('moderation', false) is bool
+        && permissions.get('ads', false) is bool
+        && permissions.get('videos', false) is bool
+        && permissions.get('stories', false) is bool
+        && permissions.get('reports', false) is bool
+        && permissions.get('audit', false) is bool
+        && permissions.get('collaborations', false) is bool
+        && permissions.get('updates', false) is bool
+        && permissions.get('recoveryCodes', false) is bool
+        && permissions.get('eclairs', false) is bool
+        && permissions.get('profileBoxColors', false) is bool
+        && permissions.get('analytics', false) is bool;
+    }
+    function validProfileBoxColors(colors) {
+      return colors is map
+        && colors.keys().hasOnly(['mode', 'color1', 'color2'])
+        && colors.keys().hasAll(['mode', 'color1', 'color2'])
+        && colors.get('mode', '') in ['solid', 'gradient']
+        && colors.get('color1', '') is string
+        && colors.get('color1', '').matches('^#[0-9a-fA-F]{6}$')
+        && colors.get('color2', '') is string
+        && colors.get('color2', '').matches('^#[0-9a-fA-F]{6}$');
+    }
+    function isActivePermissionRole(roleId) {
+      return roleId in ['zappeur', 'vip', 'modo', 'admin', 'créateur', 'dev', 'custom', 'fonda', 'coeur']
+        || exists(/databases/$(database)/documents/grades/$(roleId));
+    }
+
+    function isValidLikeToggle() {
+      return (request.resource.data.likes.size() == resource.data.likes.size() + 1
+        && request.resource.data.likes.hasAll(resource.data.likes)
+        && request.resource.data.likes.hasAny([request.auth.uid]))
+      ||
+      (request.resource.data.likes.size() == resource.data.likes.size() - 1
+        && resource.data.likes.hasAll(request.resource.data.likes)
+        && resource.data.likes.hasAny([request.auth.uid])
+        && !request.resource.data.likes.hasAny([request.auth.uid]));
+    }
+
+    function isValidCommentCountChange(postId) {
+      let commentId = request.resource.data.get('lastCommentId', '');
+      let commentPath = /databases/$(database)/documents/posts/$(postId)/comments/$(commentId);
+      let comment = getAfter(commentPath).data;
+      let userBefore = get(/databases/$(database)/documents/users/$(request.auth.uid)).data;
+      let userAfter = getAfter(/databases/$(database)/documents/users/$(request.auth.uid)).data;
+      return request.resource.data.diff(resource.data).affectedKeys()
+          .hasOnly(['commentCount', 'lastCommentId'])
+        && request.resource.data.get('commentCount', 0) == resource.data.get('commentCount', 0) + 1
+        && commentId is string
+        && existsAfter(commentPath)
+        && !exists(commentPath)
+        && comment.authorId == request.auth.uid
+        && comment.createdAt == request.time
+        && userAfter.get('lastCommentPostId', '') == postId
+        && userAfter.get('lastCommentId', '') == commentId
+        && userAfter.get('lastCommentAt', null) == request.time
+        && userAfter.get('commentCount', 0) == userBefore.get('commentCount', 0) + 1;
+    }
+
+    function isValidAfkSessionStart() {
+      return request.resource.data.diff(resource.data).affectedKeys().hasOnly(['afkSessionStartedAt'])
+        && request.resource.data.afkSessionStartedAt == request.time;
+    }
+
+    function isValidAfkRewardUpdate() {
+      let changed = request.resource.data.diff(resource.data).affectedKeys();
+      let dailyDate = resource.data.get('afkDailyDate', null);
+      let sameDay = dailyDate is timestamp && dailyDate.date() == request.time.date();
+      let previousDaily = sameDay ? resource.data.get('afkDailyEclairs', 0) : 0;
+      return changed.hasOnly(['eclairs', 'afkLastRewardAt', 'afkDailyDate', 'afkDailyEclairs'])
+        && resource.data.get('afkSessionStartedAt', null) is timestamp
+        && request.time - resource.data.afkSessionStartedAt >= duration.value(60, 's')
+        && (!('afkLastRewardAt' in resource.data)
+          || request.time - resource.data.afkLastRewardAt >= duration.value(60, 's'))
+        && request.resource.data.afkLastRewardAt == request.time
+        && request.resource.data.afkDailyDate == request.time
+        && request.resource.data.get('eclairs', 0) == resource.data.get('eclairs', 0) + 1
+        && request.resource.data.afkDailyEclairs is int
+        && previousDaily is int
+        && request.resource.data.afkDailyEclairs == previousDaily + 1
+        && (!sameDay || previousDaily < 60);
+    }
+
+    function isValidPollVote() {
+      let previousVotes = resource.data.poll.votes;
+      let updatedVotes = request.resource.data.poll.votes;
+      let vote = updatedVotes[request.auth.uid];
+      let changedPoll = request.resource.data.poll.diff(resource.data.poll).affectedKeys();
+      let isNewVote = request.time < resource.data.poll.endsAt
+        && updatedVotes.keys().hasAll(previousVotes.keys())
+        && updatedVotes.diff(previousVotes).affectedKeys().hasOnly([request.auth.uid])
+        && !previousVotes.keys().hasAny([request.auth.uid])
+        && vote is int
+        && vote >= 0
+        && vote < resource.data.poll.options.size();
+      let isRewardClaim = resource.data.authorId == request.auth.uid
+        && changedPoll.hasOnly(['rewardClaimed'])
+        && resource.data.poll.get('rewardClaimed', false) == false
+        && request.resource.data.poll.get('rewardClaimed', false) == true
+        && previousVotes.keys().size() == 10;
+      return request.resource.data.poll.keys().hasOnly(['options', 'votes', 'endsAt', 'rewardClaimed'])
+        && request.resource.data.poll.options == resource.data.poll.options
+        && request.resource.data.poll.endsAt == resource.data.poll.endsAt
+        && ((isNewVote && changedPoll.hasOnly(['votes']))
+          || (isRewardClaim && changedPoll.hasOnly(['rewardClaimed'])));
+    }
+
+    function isValidPollCreate() {
+      return !('poll' in request.resource.data)
+        || (request.resource.data.poll.options is list
+          && request.resource.data.poll.options.size() >= 2
+          && request.resource.data.poll.options.size() <= 4
+          && request.resource.data.poll.keys().hasOnly(['options', 'votes', 'endsAt'])
+          && request.resource.data.poll.options[0] is string
+          && request.resource.data.poll.options[0].size() > 0
+          && request.resource.data.poll.options[0].size() <= 60
+          && request.resource.data.poll.options[1] is string
+          && request.resource.data.poll.options[1].size() > 0
+          && request.resource.data.poll.options[1].size() <= 60
+          && (request.resource.data.poll.options.size() < 3
+            || (request.resource.data.poll.options[2] is string
+              && request.resource.data.poll.options[2].size() > 0
+              && request.resource.data.poll.options[2].size() <= 60))
+          && (request.resource.data.poll.options.size() < 4
+            || (request.resource.data.poll.options[3] is string
+              && request.resource.data.poll.options[3].size() > 0
+              && request.resource.data.poll.options[3].size() <= 60))
+          && request.resource.data.poll.votes is map
+          && request.resource.data.poll.votes.keys().size() == 0
+          && request.resource.data.poll.endsAt is timestamp
+          && request.resource.data.poll.endsAt > request.time
+          && request.resource.data.poll.endsAt <= request.time + duration.value(7, 'd'));
+    }
+
+    function hasValidMentionedUserIds(postData, authorId) {
+      let userPath = /databases/$(database)/documents/users/$(authorId);
+      let mentionedUserIds = postData.get('mentionedUserIds', []);
+      return exists(userPath)
+        && mentionedUserIds is list
+        && mentionedUserIds.size() <= 10
+        && (mentionedUserIds.size() == 0 || get(userPath).data.get('verified', false) == true);
+    }
+
+    function isValidPostMentions(postData, authorId) {
+      let userPath = /databases/$(database)/documents/users/$(authorId);
+      return hasValidMentionedUserIds(postData, authorId)
+        && postData.get('authorVerified', false) == get(userPath).data.get('verified', false)
+        && postData.get('authorTeamMember', false) == get(userPath).data.get('teamMember', false);
+    }
+
+    function isValidPostAuthorMetadata(postData) {
+      let userPath = /databases/$(database)/documents/users/$(request.auth.uid);
+      let userData = get(userPath).data;
+      let grade = userData.get('grade', 'zappeur');
+      let vipExpiry = userData.get('vipExpiry', null);
+      let vipActive = vipExpiry is timestamp
+        ? vipExpiry > request.time
+        : vipExpiry == null && grade == 'vip';
+      let activeGrade = grade == 'vip'
+        ? (vipActive ? 'vip' : 'zappeur')
+        : grade == 'zappeur' && vipActive ? 'vip' : grade;
+      return postData.get('authorGrade', 'zappeur') == activeGrade
+        && (!('authorCreatedAt' in postData)
+          || postData.authorCreatedAt == userData.get('createdAt', null))
+        && (!('authorClanId' in postData)
+          || postData.authorClanId == userData.get('clanId', null))
+        && (!('authorClanTag' in postData)
+          || postData.authorClanTag == userData.get('clanTag', null))
+        && (!('authorClanColor' in postData)
+          || postData.authorClanColor == userData.get('clanColor', null));
+    }
+
+    function isValidPostMedia(postData, field) {
+      let value = postData.get(field, null);
+      return value == null
+        || (value is string
+          && value.size() <= 2000
+          && value.matches('https://.*'));
+    }
+
+    function isValidPostAdCreate(postData) {
+      return postData.get('isAdvertisement', false) == true
+        && postData.get('adBrand', '') is string
+        && postData.adBrand.size() > 0
+        && postData.adBrand.size() <= 80
+        && postData.get('adTitle', '') is string
+        && postData.adTitle.size() > 0
+        && postData.adTitle.size() <= 100
+        && postData.get('adDescription', '') is string
+        && postData.adDescription.size() > 0
+        && postData.adDescription.size() <= 500
+        && postData.get('adLink', '') is string
+        && postData.adLink.size() <= 2000
+        && postData.adLink.matches('https://.*')
+        && postData.get('adContactEmail', '') is string
+        && postData.adContactEmail.size() <= 160
+        && postData.adContactEmail.matches('.*@.*[.].*')
+        && (!('adImageURL' in postData) || postData.adImageURL == null
+          || (postData.adImageURL is string
+            && postData.adImageURL.size() <= 2000
+            && postData.adImageURL.matches('https://.*')));
+    }
+
+    function isValidPostCreateShape(postData) {
+      return postData.keys().hasOnly([
+          'text', 'imageURL', 'audioURL', 'videoURL', 'mentionedUserIds',
+          'authorId', 'authorName', 'authorHandle', 'authorPhoto', 'authorGrade',
+          'authorVerified', 'authorTeamMember', 'authorCreatedAt', 'authorClanId', 'authorClanTag',
+          'authorClanColor', 'likes', 'commentCount', 'status', 'createdAt',
+          'audience', 'circleId', 'circleOwnerId', 'allowedViewerIds',
+          'poll', 'linkPreview', 'isClip', 'clipGame', 'repostOf',
+          'isAdvertisement', 'adBrand', 'adTitle', 'adDescription', 'adLink',
+          'adImageURL', 'adContactEmail'
+        ])
+        && postData.get('text', '') is string
+        && postData.get('text', '').size() <= 500
+        && postData.get('authorName', '') is string
+        && postData.get('authorName', '').size() <= 100
+        && postData.get('authorHandle', '') is string
+        && postData.get('authorHandle', '').size() <= 50
+        && (postData.get('authorPhoto', null) == null
+          || (postData.authorPhoto is string
+            && postData.authorPhoto.size() <= 2000
+            && postData.authorPhoto.matches('https://.*')))
+        && postData.get('authorGrade', 'zappeur') is string
+        && postData.get('authorVerified', false) is bool
+        && postData.get('authorTeamMember', false) is bool
+        && postData.get('likes', []) is list
+        && postData.get('likes', []).size() == 0
+        && postData.get('commentCount', 0) == 0
+        && postData.get('createdAt', null) == request.time
+        && isValidPostMedia(postData, 'imageURL')
+        && isValidPostMedia(postData, 'audioURL')
+        && isValidPostMedia(postData, 'videoURL')
+        && (!('isClip' in postData) || postData.isClip == true)
+        && (!('clipGame' in postData)
+          || (postData.clipGame is string && postData.clipGame.size() <= 80))
+        && (!('linkPreview' in postData)
+          || (postData.linkPreview is map
+            && postData.linkPreview.keys().hasOnly(['url', 'title', 'description', 'image'])
+            && postData.linkPreview.get('url', '') is string
+            && postData.linkPreview.url.size() <= 2000
+            && postData.linkPreview.get('title', '') is string
+            && postData.linkPreview.title.size() <= 300
+            && postData.linkPreview.get('description', '') is string
+            && postData.linkPreview.description.size() <= 1000
+            && postData.linkPreview.get('image', '') is string
+            && postData.linkPreview.image.size() <= 2000))
+        && (('isAdvertisement' in postData)
+          ? isValidPostAdCreate(postData)
+          : !postData.keys().hasAny([
+            'adBrand', 'adTitle', 'adDescription', 'adLink',
+            'adImageURL', 'adContactEmail'
+          ]));
+    }
+
+    function isValidPostRepost(postData) {
+      let repost = postData.get('repostOf', {});
+      let originalPath = /databases/$(database)/documents/posts/$(repost.get('postId', ''));
+      let original = exists(originalPath) ? get(originalPath).data : {};
+      return !('repostOf' in postData)
+        || (repost is map
+          && repost.keys().hasOnly([
+            'postId', 'authorId', 'authorName', 'authorHandle', 'authorPhoto',
+            'authorGrade', 'authorVerified', 'authorTeamMember',
+            'text', 'imageURL', 'videoURL', 'audioURL'
+          ])
+          && repost.get('postId', '') is string
+          && exists(originalPath)
+          && original.get('status', '') in ['approved', 'approved_circle']
+          && original.get('authorId', '') != request.auth.uid
+          && canReadPost(original)
+          && repost.get('authorId', '') == original.get('authorId', '')
+          && repost.get('authorName', '') == original.get('authorName', '')
+          && repost.get('authorHandle', '') == original.get('authorHandle', '')
+          && repost.get('authorGrade', 'zappeur') == original.get('authorGrade', 'zappeur')
+          && repost.get('authorVerified', false) == original.get('authorVerified', false)
+          && repost.get('authorTeamMember', false) == original.get('authorTeamMember', false)
+          && repost.get('authorPhoto', '') == (original.get('authorPhoto', null) == null
+            ? '' : original.get('authorPhoto', null))
+          && repost.get('imageURL', '') == (original.get('imageURL', null) == null
+            ? '' : original.get('imageURL', null))
+          && repost.get('videoURL', '') == (original.get('videoURL', null) == null
+            ? '' : original.get('videoURL', null))
+          && repost.get('audioURL', '') == (original.get('audioURL', null) == null
+            ? '' : original.get('audioURL', null))
+          && repost.get('text', '') is string
+          && repost.get('text', '').size() <= 200);
+    }
+
+    function canReadPost(post) {
+      return isEmailVerified() && (
+        post.status == 'approved'
+        || (post.status == 'approved_circle' && request.auth.uid in post.allowedViewerIds)
+        || post.status == null
+        || post.authorId == request.auth.uid
+        || hasAdminPermission('moderation')
+        || hasAdminPermission('posts')
+        || hasAdminPermission('grades')
+        || (post.get('isAdvertisement', false) == true && hasAdminPermission('ads'))
+      );
+    }
+
+    function canInteractWithPost(post) {
+      return post.status in ['approved', 'approved_circle'] && canReadPost(post);
+    }
+
+    function isValidCirclePostForCreate(post) {
+      let circlePath = /databases/$(database)/documents/circles/$(post.circleId);
+      return post.circleOwnerId == request.auth.uid
+        && post.circleId is string
+        && post.allowedViewerIds is list
+        && post.allowedViewerIds.size() > 0
+        && post.allowedViewerIds.size() <= 200
+        && exists(circlePath)
+        && get(circlePath).data.ownerId == request.auth.uid
+        && get(circlePath).data.memberIds == post.allowedViewerIds;
+    }
+
+    function isValidCirclePostCreate() {
+      return request.resource.data.get('audience', 'public') == 'public'
+        ? !request.resource.data.keys().hasAny(['circleId', 'circleOwnerId', 'allowedViewerIds'])
+        : (request.resource.data.audience == 'circle'
+          && isValidCirclePostForCreate(request.resource.data));
+    }
+
+    function isValidPostOwnerEdit() {
+      let changed = request.resource.data.diff(resource.data).affectedKeys();
+      return changed.hasOnly([
+          'text', 'imageURL', 'audioURL', 'videoURL', 'mentionedUserIds',
+          'authorVerified', 'authorTeamMember', 'editedAt', 'audience', 'circleId', 'circleOwnerId',
+          'allowedViewerIds', 'poll', 'linkPreview', 'isClip', 'clipGame'
+        ])
+        && changed.hasAll(['editedAt'])
+        && request.resource.data.editedAt == request.time
+        && (!changed.hasAny(['text'])
+          || (request.resource.data.text is string
+            && request.resource.data.text.size() <= 500))
+        && (!changed.hasAny(['imageURL', 'audioURL', 'videoURL'])
+          || (!('imageURL' in request.resource.data)
+            || request.resource.data.imageURL == null
+            || (request.resource.data.imageURL is string
+              && request.resource.data.imageURL.size() <= 2000
+              && request.resource.data.imageURL.matches('https://.*')))
+          && (!('audioURL' in request.resource.data)
+            || request.resource.data.audioURL == null
+            || (request.resource.data.audioURL is string
+              && request.resource.data.audioURL.size() <= 2000
+              && request.resource.data.audioURL.matches('https://.*')))
+          && (!('videoURL' in request.resource.data)
+            || request.resource.data.videoURL == null
+            || (request.resource.data.videoURL is string
+              && request.resource.data.videoURL.size() <= 2000
+              && request.resource.data.videoURL.matches('https://.*'))))
+        && isValidPostMentions(request.resource.data, request.auth.uid)
+        && (!changed.hasAny(['audience', 'circleId', 'circleOwnerId', 'allowedViewerIds'])
+          || isValidCirclePostCreate())
+        && (!changed.hasAny(['poll']) || isValidPollCreate())
+        && (!changed.hasAny(['clipGame'])
+          || (request.resource.data.clipGame is string
+            && request.resource.data.clipGame.size() <= 80));
+    }
+
+    function isValidRecoveryRewardUpdate(userId) {
+      let codeId = request.resource.data.lastRecoveryCode;
+      let codePath = /databases/$(database)/documents/recoveryCodes/$(codeId);
+      let claimPath = /databases/$(database)/documents/recoveryCodes/$(codeId)/claims/$(userId);
+      let codeBefore = get(codePath).data;
+      let codeAfter = getAfter(codePath).data;
+      let claimAfter = getAfter(claimPath).data;
+      let changed = request.resource.data.diff(resource.data).affectedKeys();
+      let oldCount = codeBefore.get('redeemedCount', 0);
+      let reward = codeBefore.reward;
+      let baseMillis = ('vipExpiry' in resource.data
+        && resource.data.vipExpiry is timestamp
+        && resource.data.vipExpiry > request.time)
+        ? resource.data.vipExpiry.toMillis()
+        : request.time.toMillis();
+      return request.auth.uid == userId
+        && codeId is string
+        && exists(codePath)
+        && existsAfter(claimPath)
+        && claimAfter.uid == userId
+        && claimAfter.rewardType == reward.type
+        && claimAfter.rewardAmount == reward.amount
+        && claimAfter.createdAt == request.time
+        && codeBefore.get('redeemedBy', null) == null
+        && !codeBefore.get('redeemedByUids', []).hasAny([userId])
+        && existsAfter(codePath)
+        && codeAfter.redeemedCount == oldCount + 1
+        && (
+          (reward.type == 'eclairs'
+            && reward.amount is int
+            && reward.amount > 0
+            && reward.amount <= 100000
+            && changed.hasOnly(['eclairs', 'lastRecoveryCode'])
+            && request.resource.data.eclairs == resource.data.get('eclairs', 0) + reward.amount)
+          ||
+          (reward.type == 'vip'
+            && reward.amount is int
+            && reward.amount > 0
+            && reward.amount <= 365
+            && changed.hasOnly(['vipExpiry', 'lastRecoveryCode'])
+            && request.resource.data.vipExpiry is timestamp
+            && request.resource.data.vipExpiry.toMillis()
+              >= baseMillis + reward.amount * 86400000 - 60000
+            && request.resource.data.vipExpiry.toMillis()
+              <= baseMillis + reward.amount * 86400000 + 60000)
+        );
+    }
+
+    function isValidRecoveryClaimCreate(codeId, userId) {
+      let codePath = /databases/$(database)/documents/recoveryCodes/$(codeId);
+      let claimPath = /databases/$(database)/documents/recoveryCodes/$(codeId)/claims/$(userId);
+      let userPath = /databases/$(database)/documents/users/$(userId);
+      let codeBefore = get(codePath).data;
+      let codeAfter = getAfter(codePath).data;
+      let userBefore = get(userPath).data;
+      let userAfter = getAfter(userPath).data;
+      let changed = userAfter.diff(userBefore).affectedKeys();
+      let reward = codeBefore.reward;
+      let baseMillis = ('vipExpiry' in userBefore
+        && userBefore.vipExpiry is timestamp
+        && userBefore.vipExpiry > request.time)
+        ? userBefore.vipExpiry.toMillis()
+        : request.time.toMillis();
+      return request.auth.uid == userId
+        && request.resource.data.keys().hasOnly(['uid', 'rewardType', 'rewardAmount', 'createdAt'])
+        && request.resource.data.uid == userId
+        && request.resource.data.rewardType == reward.type
+        && request.resource.data.rewardAmount == reward.amount
+        && request.resource.data.createdAt == request.time
+        && exists(codePath)
+        && !exists(claimPath)
+        && codeBefore.get('redeemedBy', null) == null
+        && !codeBefore.get('redeemedByUids', []).hasAny([userId])
+        && codeAfter.redeemedCount == codeBefore.get('redeemedCount', 0) + 1
+        && userAfter.lastRecoveryCode == codeId
+        && (
+          (reward.type == 'eclairs'
+            && reward.amount is int
+            && reward.amount > 0
+            && reward.amount <= 100000
+            && changed.hasOnly(['eclairs', 'lastRecoveryCode'])
+            && userAfter.eclairs == userBefore.get('eclairs', 0) + reward.amount)
+          ||
+          (reward.type == 'vip'
+            && reward.amount is int
+            && reward.amount > 0
+            && reward.amount <= 365
+            && changed.hasOnly(['vipExpiry', 'lastRecoveryCode'])
+            && userAfter.vipExpiry is timestamp
+            && userAfter.vipExpiry.toMillis()
+              >= baseMillis + reward.amount * 86400000 - 60000
+            && userAfter.vipExpiry.toMillis()
+              <= baseMillis + reward.amount * 86400000 + 60000)
+        );
+    }
+
+    function achievementReward(achievementId) {
+      let rewards = {
+        'bienvenue': 5,
+        'premier_zap': 10,
+        'zap_x5': 20,
+        'zap_x20': 50,
+        'zap_x50': 150,
+        'zap_x100': 250,
+        'zap_x250': 500,
+        'premier_like': 5,
+        'like_x10': 25,
+        'like_x50': 80,
+        'like_x100': 150,
+        'like_x500': 300,
+        'like_x1000': 600,
+        'premier_sub': 10,
+        'sub_x5': 35,
+        'sub_x20': 100,
+        'sub_x50': 200,
+        'sub_x100': 350,
+        'sub_x500': 700,
+        'commentateur': 20,
+        'comment_x25': 45,
+        'comment_x50': 80,
+        'comment_x100': 160,
+        'social': 15,
+        'following_10': 20,
+        'following_25': 45,
+        'following_50': 90,
+        'vip_achat': 15,
+        'premier_jeu': 10,
+        'pro_jeu': 25,
+        'games_x10': 30,
+        'games_x50': 100,
+        'score_x50': 60,
+        'score_x100': 150,
+        'profile_ready': 25,
+        'referral_1': 30,
+        'referral_5': 100,
+        'story_first': 10,
+        'story_x10': 40,
+        'video_first': 20,
+        'video_x10': 80,
+        'theme_first': 20
+      };
+      return rewards.get(achievementId, 0);
+    }
+
+    function changedAchievementId(changes) {
+      return changes.hasAny(['bienvenue']) ? 'bienvenue'
+        : changes.hasAny(['premier_zap']) ? 'premier_zap'
+        : changes.hasAny(['zap_x5']) ? 'zap_x5'
+        : changes.hasAny(['zap_x20']) ? 'zap_x20'
+        : changes.hasAny(['zap_x50']) ? 'zap_x50'
+        : changes.hasAny(['zap_x100']) ? 'zap_x100'
+        : changes.hasAny(['zap_x250']) ? 'zap_x250'
+        : changes.hasAny(['premier_like']) ? 'premier_like'
+        : changes.hasAny(['like_x10']) ? 'like_x10'
+        : changes.hasAny(['like_x50']) ? 'like_x50'
+        : changes.hasAny(['like_x100']) ? 'like_x100'
+        : changes.hasAny(['like_x500']) ? 'like_x500'
+        : changes.hasAny(['like_x1000']) ? 'like_x1000'
+        : changes.hasAny(['premier_sub']) ? 'premier_sub'
+        : changes.hasAny(['sub_x5']) ? 'sub_x5'
+        : changes.hasAny(['sub_x20']) ? 'sub_x20'
+        : changes.hasAny(['sub_x50']) ? 'sub_x50'
+        : changes.hasAny(['sub_x100']) ? 'sub_x100'
+        : changes.hasAny(['sub_x500']) ? 'sub_x500'
+        : changes.hasAny(['commentateur']) ? 'commentateur'
+        : changes.hasAny(['comment_x25']) ? 'comment_x25'
+        : changes.hasAny(['comment_x50']) ? 'comment_x50'
+        : changes.hasAny(['comment_x100']) ? 'comment_x100'
+        : changes.hasAny(['social']) ? 'social'
+        : changes.hasAny(['following_10']) ? 'following_10'
+        : changes.hasAny(['following_25']) ? 'following_25'
+        : changes.hasAny(['following_50']) ? 'following_50'
+        : changes.hasAny(['vip_achat']) ? 'vip_achat'
+        : changes.hasAny(['premier_jeu']) ? 'premier_jeu'
+        : changes.hasAny(['pro_jeu']) ? 'pro_jeu'
+        : changes.hasAny(['games_x10']) ? 'games_x10'
+        : changes.hasAny(['games_x50']) ? 'games_x50'
+        : changes.hasAny(['score_x50']) ? 'score_x50'
+        : changes.hasAny(['score_x100']) ? 'score_x100'
+        : changes.hasAny(['profile_ready']) ? 'profile_ready'
+        : changes.hasAny(['referral_1']) ? 'referral_1'
+        : changes.hasAny(['referral_5']) ? 'referral_5'
+        : changes.hasAny(['story_first']) ? 'story_first'
+        : changes.hasAny(['story_x10']) ? 'story_x10'
+        : changes.hasAny(['video_first']) ? 'video_first'
+        : changes.hasAny(['video_x10']) ? 'video_x10'
+        : changes.hasAny(['theme_first']) ? 'theme_first' : '';
+    }
+
+    function isValidAchievementRewardUpdate() {
+      let changed = request.resource.data.diff(resource.data).affectedKeys();
+      let oldAchievements = resource.data.get('achievements', {});
+      let newAchievements = request.resource.data.get('achievements', {});
+      let achievementChanges = newAchievements.diff(oldAchievements).affectedKeys();
+      let achievementId = changedAchievementId(achievementChanges);
+      let reward = achievementReward(achievementId);
+      return changed.hasOnly(['eclairs', 'achievements'])
+        && changed.hasAll(['eclairs', 'achievements'])
+        && achievementChanges.size() == 1
+        && reward > 0
+        && oldAchievements.get(achievementId, false) != true
+        && newAchievements.get(achievementId, false) == true
+        && request.resource.data.get('eclairs', 0)
+          == resource.data.get('eclairs', 0) + reward;
+    }
+
+    function isValidArcadeRewardUpdate() {
+      let changed = request.resource.data.diff(resource.data).affectedKeys();
+      let oldReset = resource.data.get('lastGameReset', null);
+      let sameDay = oldReset is timestamp && oldReset.date() == request.time.date();
+      let previousDaily = sameDay ? resource.data.get('dailyGameEclairs', 0) : 0;
+      let previousRewardAt = resource.data.get('lastGameRewardAt', null);
+      let vipExpiry = resource.data.get('vipExpiry', null);
+      let vipActive = vipExpiry is timestamp
+        ? vipExpiry > request.time
+        : vipExpiry == null && resource.data.get('grade', 'zappeur') == 'vip';
+      let dailyCap = vipActive ? 60 : 30;
+      let reward = request.resource.data.get('eclairs', 0) - resource.data.get('eclairs', 0);
+      return changed.hasOnly([
+          'eclairs', 'dailyGameEclairs', 'lastGameReset', 'lastGameRewardAt',
+          'gamePlays', 'bestScore'
+        ])
+        && changed.hasAll(['lastGameReset', 'lastGameRewardAt', 'gamePlays'])
+        && request.resource.data.lastGameReset == request.time
+        && request.resource.data.lastGameRewardAt == request.time
+        && (!(previousRewardAt is timestamp)
+          || request.time - previousRewardAt >= duration.value(10, 's'))
+        && request.resource.data.eclairs is int
+        && resource.data.get('eclairs', 0) is int
+        && reward >= 0
+        && request.resource.data.dailyGameEclairs is int
+        && previousDaily is int
+        && request.resource.data.dailyGameEclairs == previousDaily + reward
+        && request.resource.data.dailyGameEclairs <= dailyCap
+        && request.resource.data.gamePlays is int
+        && request.resource.data.gamePlays == resource.data.get('gamePlays', 0) + 1
+        && (!changed.hasAny(['bestScore'])
+          || (request.resource.data.bestScore is int
+            && request.resource.data.bestScore >= resource.data.get('bestScore', 0)
+            && request.resource.data.bestScore <= 1000000));
+    }
+
+    function isValidPollRewardUpdate(userId) {
+      let postId = request.resource.data.get('lastPollRewardPostId', '');
+      let postPath = /databases/$(database)/documents/posts/$(postId);
+      let postBefore = get(postPath).data;
+      let postAfter = getAfter(postPath).data;
+      let changed = request.resource.data.diff(resource.data).affectedKeys();
+      return request.auth.uid == userId
+        && postId is string
+        && changed.hasOnly(['eclairs', 'lastPollRewardPostId'])
+        && changed.hasAll(['eclairs', 'lastPollRewardPostId'])
+        && exists(postPath)
+        && postBefore.authorId == userId
+        && postBefore.poll.get('rewardClaimed', false) == false
+        && postBefore.poll.votes.keys().size() == 10
+        && postAfter.poll.get('rewardClaimed', false) == true
+        && postAfter.authorId == userId
+        && postAfter.poll.votes.keys().size() == 10
+        && request.resource.data.get('eclairs', 0)
+          == resource.data.get('eclairs', 0) + 5;
+    }
+
+    function isValidLiveViewerRewardUpdate(userId) {
+      let roomId = request.resource.data.get('lastLiveSupportRoom', '');
+      let roomPath = /databases/$(database)/documents/liveRooms/$(roomId);
+      let rewardPath = /databases/$(database)/documents/liveRooms/$(roomId)/rewards/$(userId);
+      let room = get(roomPath).data;
+      let reward = getAfter(rewardPath).data;
+      let changed = request.resource.data.diff(resource.data).affectedKeys();
+      return request.auth.uid == userId
+        && roomId is string
+        && changed.hasOnly(['eclairs', 'lastLiveSupportRoom'])
+        && changed.hasAll(['eclairs', 'lastLiveSupportRoom'])
+        && exists(roomPath)
+        && room.status == 'live'
+        && room.hostId != userId
+        && existsAfter(rewardPath)
+        && !exists(rewardPath)
+        && reward.uid == userId
+        && reward.type == 'viewer_support'
+        && reward.amount == 1
+        && request.resource.data.get('eclairs', 0)
+          == resource.data.get('eclairs', 0) + 1;
+    }
+
+    function isValidLiveHostRewardUpdate(userId) {
+      let roomId = request.resource.data.get('lastLiveHostRoom', '');
+      let roomPath = /databases/$(database)/documents/liveRooms/$(roomId);
+      let roomBefore = get(roomPath).data;
+      let roomAfter = getAfter(roomPath).data;
+      let changed = request.resource.data.diff(resource.data).affectedKeys();
+      let reward = roomAfter.get('hostRewardEclairs', 0);
+      return request.auth.uid == userId
+        && roomId is string
+        && changed.hasOnly(['eclairs', 'lastLiveHostRoom'])
+        && changed.hasAll(['eclairs', 'lastLiveHostRoom'])
+        && exists(roomPath)
+        && roomBefore.get('hostRewarded', false) != true
+        && roomAfter.hostRewarded == true
+        && roomAfter.hostId == userId
+        && roomAfter.status == 'ended'
+        && reward is int
+        && reward > 0
+        && reward <= 421
+        && request.resource.data.get('eclairs', 0)
+          == resource.data.get('eclairs', 0) + reward;
+    }
+
+    function isValidThemePurchaseUpdate() {
+      let changed = request.resource.data.diff(resource.data).affectedKeys();
+      let oldThemes = resource.data.get('ownedThemes', []);
+      let newThemes = request.resource.data.get('ownedThemes', []);
+      let addedThemes = newThemes.removeAll(oldThemes);
+      let theme = addedThemes.size() == 1 ? addedThemes[0] : '';
+      let price = theme in ['neon', 'retro', 'purple'] ? 100 : 0;
+      return changed.hasOnly(['eclairs', 'ownedThemes'])
+        && changed.hasAll(['eclairs', 'ownedThemes'])
+        && resource.data.get('eclairs', 0) is int
+        && request.resource.data.get('eclairs', 0) is int
+        && oldThemes is list
+        && newThemes is list
+        && addedThemes.size() == 1
+        && newThemes.size() == oldThemes.size() + 1
+        && newThemes.hasAll(oldThemes)
+        && price > 0
+        && request.resource.data.eclairs >= 0
+        && request.resource.data.get('eclairs', 0)
+          == resource.data.get('eclairs', 0) - price;
+    }
+
+    function isValidVipPurchaseUpdate() {
+      let changed = request.resource.data.diff(resource.data).affectedKeys();
+      let balanceChange = resource.data.get('eclairs', 0) - request.resource.data.get('eclairs', 0);
+      let oldExpiry = resource.data.get('vipExpiry', null);
+      let oldBalance = resource.data.get('eclairs', 0);
+      let newBalance = request.resource.data.get('eclairs', 0);
+      let vipActive = oldExpiry is timestamp
+        ? oldExpiry > request.time
+        : oldExpiry == null && resource.data.get('grade', 'zappeur') == 'vip';
+      let newExpiry = request.resource.data.get('vipExpiry', null);
+      let dayCount = balanceChange == 50 ? 1 : balanceChange == 200 ? 7 : balanceChange == 500 ? 30 : 0;
+      return changed.hasOnly(['eclairs', 'vipExpiry'])
+        && changed.hasAll(['eclairs', 'vipExpiry'])
+        && !vipActive
+        && dayCount > 0
+        && oldBalance is int
+        && oldBalance >= balanceChange
+        && newBalance is int
+        && newBalance >= 0
+        && newExpiry is timestamp
+        && newExpiry.toMillis() >= request.time.toMillis() + dayCount * 86400000 - 60000
+        && newExpiry.toMillis() <= request.time.toMillis() + dayCount * 86400000 + 60000;
+    }
+
+    function isValidEclairDebit() {
+      let changed = request.resource.data.diff(resource.data).affectedKeys();
+      let balance = request.resource.data.get('eclairs', 0);
+      let oldBalance = resource.data.get('eclairs', 0);
+      return changed.hasOnly(['eclairs'])
+        && balance is int
+        && oldBalance is int
+        && balance < oldBalance
+        && balance >= 0;
+    }
+
+    function isValidSelfProfileUpdate() {
+      let changed = request.resource.data.diff(resource.data).affectedKeys();
+      let oldHandle = resource.data.get('handle', '');
+      let newHandle = request.resource.data.get('handle', '');
+      let newHandlePath = /databases/$(database)/documents/handles/$(newHandle);
+      let oldHandlePath = /databases/$(database)/documents/handles/$(oldHandle);
+      let profileFields = [
+        'displayName', 'bio', 'photoURL', 'bannerURL',
+        'favoriteGames', 'platforms', 'socialLinks'
+      ];
+      return (changed.hasOnly(profileFields)
+        || (changed.hasAny(['handle']) && changed.hasOnly(profileFields.concat(['handle']))))
+        && (!changed.hasAny(['displayName'])
+          || (request.resource.data.displayName is string
+            && request.resource.data.displayName.size() > 0
+            && request.resource.data.displayName.size() <= 80))
+        && (!changed.hasAny(['handle'])
+          || (newHandle is string
+            && newHandle.matches('^[a-z0-9_.-]{3,30}$')
+            && existsAfter(newHandlePath)
+            && getAfter(newHandlePath).data.uid == request.auth.uid
+            && (oldHandle == newHandle
+              || !exists(oldHandlePath)
+              || (get(oldHandlePath).data.uid == request.auth.uid
+                && !existsAfter(oldHandlePath)))))
+        && (!changed.hasAny(['bio'])
+          || (request.resource.data.bio is string
+            && request.resource.data.bio.size() <= 500))
+        && (!changed.hasAny(['photoURL'])
+          || (request.resource.data.photoURL == null
+            || (request.resource.data.photoURL is string
+              && request.resource.data.photoURL.size() <= 2000
+              && request.resource.data.photoURL.matches('https://.*'))))
+        && (!changed.hasAny(['bannerURL'])
+          || (request.resource.data.bannerURL == null
+            || (request.resource.data.bannerURL is string
+              && request.resource.data.bannerURL.size() <= 2000
+              && request.resource.data.bannerURL.matches('https://.*'))))
+        && (!changed.hasAny(['favoriteGames'])
+          || (request.resource.data.favoriteGames is list
+            && request.resource.data.favoriteGames.size() <= 3))
+        && (!changed.hasAny(['platforms'])
+          || (request.resource.data.platforms is list
+            && request.resource.data.platforms.size() <= 12))
+        && (!changed.hasAny(['socialLinks'])
+          || (request.resource.data.socialLinks is list
+            && request.resource.data.socialLinks.size() <= 3));
+    }
+
+    function isValidSelfSettingsUpdate() {
+      let changed = request.resource.data.diff(resource.data).affectedKeys();
+      let preferences = request.resource.data.get('notificationPreferences', {});
+      return changed.hasOnly([
+          'privateProfile', 'doNotDisturb', 'notificationPreferences', 'lastActive'
+        ])
+        && (!changed.hasAny(['privateProfile'])
+          || request.resource.data.privateProfile is bool)
+        && (!changed.hasAny(['doNotDisturb'])
+          || request.resource.data.doNotDisturb is bool)
+        && (!changed.hasAny(['notificationPreferences'])
+          || (preferences is map
+            && preferences.keys().hasOnly(['follow', 'like', 'comment', 'message', 'live'])
+            && preferences.get('follow', false) is bool
+            && preferences.get('like', false) is bool
+            && preferences.get('comment', false) is bool
+            && preferences.get('message', false) is bool
+            && preferences.get('live', false) is bool))
+        && (!changed.hasAny(['lastActive'])
+          || (request.resource.data.get('doNotDisturb', false) == true
+            ? !('lastActive' in request.resource.data)
+            : request.resource.data.lastActive == request.time));
+    }
+
+    function isValidFollowingUpdate(userId) {
+      let changed = request.resource.data.diff(resource.data).affectedKeys();
+      let oldFollowing = resource.data.get('following', []);
+      let newFollowing = request.resource.data.get('following', []);
+      let added = newFollowing.removeAll(oldFollowing);
+      let removed = oldFollowing.removeAll(newFollowing);
+      let addedUserPath = added.size() == 1
+        ? /databases/$(database)/documents/users/$(added[0])
+        : /databases/$(database)/documents/users/$(userId);
+      return request.auth.uid == userId
+        && changed.hasOnly(['following'])
+        && oldFollowing is list
+        && newFollowing is list
+        && newFollowing.size() <= 5000
+        && (
+          (newFollowing.size() == oldFollowing.size() + 1
+            && newFollowing.hasAll(oldFollowing)
+            && added.size() == 1
+            && !newFollowing.hasAny([userId])
+            && exists(addedUserPath))
+          || (newFollowing.size() == oldFollowing.size() - 1
+            && oldFollowing.hasAll(newFollowing)
+            && removed.size() == 1
+            && removed[0] != userId)
+        );
+    }
+
+    function isValidSavedPostsUpdate(userId) {
+      let changed = request.resource.data.diff(resource.data).affectedKeys();
+      let oldSaved = resource.data.get('savedPosts', []);
+      let newSaved = request.resource.data.get('savedPosts', []);
+      return request.auth.uid == userId
+        && changed.hasOnly(['savedPosts'])
+        && oldSaved is list
+        && newSaved is list
+        && newSaved.size() <= 500
+        && (
+          (newSaved.size() == oldSaved.size() + 1
+            && newSaved.hasAll(oldSaved)
+            && newSaved.removeAll(oldSaved).size() == 1)
+          || (newSaved.size() == oldSaved.size() - 1
+            && oldSaved.hasAll(newSaved)
+            && oldSaved.removeAll(newSaved).size() == 1)
+        );
+    }
+
+    function isValidCommentCounterUpdate() {
+      let postId = request.resource.data.get('lastCommentPostId', '');
+      let commentId = request.resource.data.get('lastCommentId', '');
+      let postPath = /databases/$(database)/documents/posts/$(postId);
+      let commentPath = /databases/$(database)/documents/posts/$(postId)/comments/$(commentId);
+      let postBefore = get(postPath).data;
+      let postAfter = getAfter(postPath).data;
+      let comment = getAfter(commentPath).data;
+      return request.resource.data.diff(resource.data).affectedKeys()
+          .hasOnly(['commentCount', 'lastCommentAt', 'lastCommentPostId', 'lastCommentId'])
+        && request.resource.data.diff(resource.data).affectedKeys()
+          .hasAll(['commentCount', 'lastCommentAt', 'lastCommentPostId', 'lastCommentId'])
+        && request.resource.data.get('commentCount', 0) == resource.data.get('commentCount', 0) + 1
+        && request.resource.data.lastCommentAt == request.time
+        && (!('lastCommentAt' in resource.data)
+          || request.time - resource.data.lastCommentAt >= duration.value(5, 's'))
+        && postId is string
+        && commentId is string
+        && exists(postPath)
+        && existsAfter(postPath)
+        && existsAfter(commentPath)
+        && !exists(commentPath)
+        && postAfter.authorId == postBefore.authorId
+        && postAfter.lastCommentId == commentId
+        && postAfter.get('commentCount', 0) == postBefore.get('commentCount', 0) + 1
+        && comment.authorId == request.auth.uid
+        && comment.createdAt == request.time;
+    }
+
+    function liveReactionAmount(durationSeconds, peakViewers, reactions, rewards) {
+      return peakViewers > 0
+        ? 1 + (durationSeconds > 120 ? 120 : durationSeconds)
+          + (peakViewers * 5 > 150 ? 150 : peakViewers * 5)
+          + (reactions > 100 ? 100 : reactions)
+          + (rewards * 2 > 50 ? 50 : rewards * 2)
+        : 0;
+    }
+
+    function isValidLiveRoomCreate() {
+      let userPath = /databases/$(database)/documents/users/$(request.auth.uid);
+      let userData = get(userPath).data;
+      let grade = userData.get('grade', 'zappeur');
+      let vipExpiry = userData.get('vipExpiry', null);
+      let vipActive = vipExpiry is timestamp
+        ? vipExpiry > request.time
+        : vipExpiry == null && grade == 'vip';
+      let activeGrade = grade == 'vip'
+        ? (vipActive ? 'vip' : 'zappeur')
+        : grade == 'zappeur' && vipActive ? 'vip' : grade;
+      return request.resource.data.keys().hasOnly([
+          'hostId', 'hostName', 'hostPhoto', 'hostGrade', 'hostVerified',
+          'hostTeamMember', 'title', 'description',
+          'status', 'viewerCount', 'participantIds', 'reactionCount',
+          'rewardCount', 'peakViewerCount', 'hostRewarded', 'createdAt',
+          'lastActivity'
+        ])
+        && request.resource.data.hostId == request.auth.uid
+        && request.resource.data.hostName is string
+        && request.resource.data.hostName.size() > 0
+        && request.resource.data.hostName.size() <= 80
+        && request.resource.data.hostGrade == activeGrade
+        && request.resource.data.hostVerified == userData.get('verified', false)
+        && request.resource.data.hostTeamMember == userData.get('teamMember', false)
+        && (request.resource.data.hostPhoto == null
+          || (request.resource.data.hostPhoto is string
+            && request.resource.data.hostPhoto.size() <= 2000))
+        && request.resource.data.title is string
+        && request.resource.data.title.size() > 0
+        && request.resource.data.title.size() <= 80
+        && request.resource.data.description is string
+        && request.resource.data.description.size() <= 240
+        && request.resource.data.status == 'live'
+        && request.resource.data.viewerCount == 0
+        && request.resource.data.participantIds == [request.auth.uid]
+        && request.resource.data.reactionCount == 0
+        && request.resource.data.rewardCount == 0
+        && request.resource.data.peakViewerCount == 0
+        && request.resource.data.hostRewarded == false
+        && request.resource.data.createdAt == request.time
+        && request.resource.data.lastActivity == request.time;
+    }
+
+    function isValidLivePresenceUpdate(roomId) {
+      let changed = request.resource.data.diff(resource.data).affectedKeys();
+      let oldIds = resource.data.get('participantIds', []);
+      let newIds = request.resource.data.get('participantIds', []);
+      let added = newIds.removeAll(oldIds);
+      let removed = oldIds.removeAll(newIds);
+      let participantPath = /databases/$(database)/documents/liveRooms/$(roomId)/participants/$(request.auth.uid);
+      let participant = get(participantPath).data;
+      return resource.data.status == 'live'
+        && changed.hasOnly(['participantIds', 'viewerCount', 'lastActivity'])
+        && request.resource.data.lastActivity == request.time
+        && oldIds is list
+        && newIds is list
+        && newIds.size() <= 1000
+        && request.resource.data.get('viewerCount', 0) is int
+        && request.resource.data.viewerCount >= 0
+        && (
+          (added.size() == 1
+            && added[0] == request.auth.uid
+            && removed.size() == 0
+            && request.resource.data.viewerCount == resource.data.viewerCount + 1
+            && request.auth.uid != resource.data.hostId
+            && exists(participantPath)
+            && participant.uid == request.auth.uid
+            && participant.active == true)
+          || (removed.size() == 1
+            && removed[0] == request.auth.uid
+            && added.size() == 0
+            && request.resource.data.viewerCount == resource.data.viewerCount - 1
+            && request.auth.uid != resource.data.hostId
+            && exists(participantPath)
+            && participant.uid == request.auth.uid
+            && participant.active == false)
+          || (added.size() == 0
+            && removed.size() == 0
+            && request.resource.data.viewerCount == resource.data.viewerCount
+            && request.auth.uid in oldIds
+            && request.auth.uid in newIds)
+        );
+    }
+
+    function isValidLiveReactionUpdate(roomId) {
+      let reactionId = request.resource.data.get('lastReactionId', '');
+      let reactionPath = /databases/$(database)/documents/liveRooms/$(roomId)/reactions/$(reactionId);
+      let participantPath = /databases/$(database)/documents/liveRooms/$(roomId)/participants/$(request.auth.uid);
+      let participant = getAfter(participantPath).data;
+      let reaction = getAfter(reactionPath).data;
+      return resource.data.status == 'live'
+        && request.auth.uid in resource.data.get('participantIds', [])
+        && request.resource.data.diff(resource.data).affectedKeys()
+          .hasOnly(['reactionCount', 'lastActivity', 'lastReactionId'])
+        && request.resource.data.get('reactionCount', 0) == resource.data.get('reactionCount', 0) + 1
+        && request.resource.data.lastActivity == request.time
+        && reactionId is string
+        && existsAfter(reactionPath)
+        && !exists(reactionPath)
+        && reaction.uid == request.auth.uid
+        && reaction.emoji in ['⚡', '❤️', '🔥', '👏', '🎉']
+        && reaction.createdAt == request.time
+        && exists(participantPath)
+        && participant.lastReactionAt == request.time;
+    }
+
+    function isValidLiveSupportCountUpdate(roomId) {
+      let rewardPath = /databases/$(database)/documents/liveRooms/$(roomId)/rewards/$(request.auth.uid);
+      let participantPath = /databases/$(database)/documents/liveRooms/$(roomId)/participants/$(request.auth.uid);
+      let reward = getAfter(rewardPath).data;
+      return resource.data.status == 'live'
+        && request.auth.uid in resource.data.get('participantIds', [])
+        && exists(participantPath)
+        && get(participantPath).data.active == true
+        && request.resource.data.diff(resource.data).affectedKeys()
+          .hasOnly(['rewardCount', 'lastActivity'])
+        && request.resource.data.get('rewardCount', 0) == resource.data.get('rewardCount', 0) + 1
+        && request.resource.data.lastActivity == request.time
+        && existsAfter(rewardPath)
+        && !exists(rewardPath)
+        && reward.uid == request.auth.uid
+        && reward.type == 'viewer_support'
+        && reward.amount == 1
+        && reward.createdAt == request.time;
+    }
+
+    function isValidLivePeakUpdate() {
+      return request.auth.uid == resource.data.hostId
+        && resource.data.status == 'live'
+        && request.resource.data.diff(resource.data).affectedKeys()
+          .hasOnly(['peakViewerCount', 'lastActivity'])
+        && request.resource.data.peakViewerCount is int
+        && request.resource.data.peakViewerCount
+          == (resource.data.viewerCount > resource.data.get('peakViewerCount', 0)
+            ? resource.data.viewerCount
+            : resource.data.get('peakViewerCount', 0))
+        && request.resource.data.lastActivity == request.time;
+    }
+
+    function isValidLiveHostPayout(roomId, reward) {
+      let userPath = /databases/$(database)/documents/users/$(request.auth.uid);
+      let userBefore = get(userPath).data;
+      let userAfter = getAfter(userPath).data;
+      return reward == 0
+        || (userAfter.get('eclairs', 0) == userBefore.get('eclairs', 0) + reward
+          && userAfter.get('lastLiveHostRoom', '') == roomId);
+    }
+
+    function isValidLiveFinalStats(roomId, createdAt, elapsedMillis, finalStats,
+      peakViewers, reactions, rewards) {
+      let reward = liveReactionAmount(finalStats.get('duration', 0),
+        finalStats.get('peakViewers', 0), finalStats.get('reactions', 0), rewards);
+      return createdAt is timestamp
+        && elapsedMillis >= 0
+        && finalStats is map
+        && finalStats.keys().hasOnly(['amount', 'duration', 'peakViewers', 'reactions'])
+        && finalStats.get('duration', 0) is int
+        && finalStats.duration >= 1
+        && finalStats.duration * 60000 <= elapsedMillis + 300000
+        && finalStats.get('peakViewers', -1) == peakViewers
+        && finalStats.get('reactions', -1) == reactions
+        && finalStats.get('amount', -1) == reward
+        && request.resource.data.get('hostRewardEclairs', -1) == reward
+        && isValidLiveHostPayout(roomId, reward);
+    }
+
+    function isValidLiveHostEndUpdate(roomId) {
+      let changed = request.resource.data.diff(resource.data).affectedKeys();
+      let createdAt = resource.data.get('createdAt', null);
+      let elapsedMillis = createdAt is timestamp
+        ? request.time.toMillis() - createdAt.toMillis()
+        : 0;
+      let finalStats = request.resource.data.get('finalStats', {});
+      let peakViewers = resource.data.get('peakViewerCount', 0) > resource.data.get('viewerCount', 0)
+        ? resource.data.get('peakViewerCount', 0)
+        : resource.data.get('viewerCount', 0);
+      let reactions = resource.data.get('reactionCount', 0);
+      let rewards = resource.data.get('rewardCount', 0);
+      return request.auth.uid == resource.data.hostId
+        && resource.data.status == 'live'
+        && changed.hasOnly([
+          'status', 'endedAt', 'lastActivity', 'hostRewarded', 'hostRewardEclairs', 'finalStats'
+        ])
+        && request.resource.data.status == 'ended'
+        && request.resource.data.endedAt == request.time
+        && request.resource.data.lastActivity == request.time
+        && (
+          (changed.hasOnly(['status', 'endedAt', 'lastActivity'])
+            && resource.data.get('hostRewarded', false) == false)
+          || (changed.hasAll([
+              'status', 'endedAt', 'lastActivity', 'hostRewarded', 'hostRewardEclairs', 'finalStats'
+            ])
+            && resource.data.get('hostRewarded', false) == false
+            && request.resource.data.hostRewarded == true
+            && isValidLiveFinalStats(roomId, createdAt, elapsedMillis, finalStats,
+              peakViewers, reactions, rewards))
+        );
+    }
+
+    function isValidLiveParticipantCreate(roomId, participantId) {
+        let roomPath = /databases/$(database)/documents/liveRooms/$(roomId);
+        let room = get(roomPath).data;
+        return participantId == request.auth.uid
+          && exists(roomPath)
+          && room.status == 'live'
+          && request.resource.data.keys().hasOnly([
+            'uid', 'name', 'photoURL', 'role', 'guestRequested', 'joinedAt', 'active'
+          ])
+          && request.resource.data.uid == request.auth.uid
+          && request.resource.data.name is string
+          && request.resource.data.name.size() > 0
+          && request.resource.data.name.size() <= 80
+          && (request.resource.data.photoURL == null
+            || (request.resource.data.photoURL is string
+              && request.resource.data.photoURL.size() <= 2000))
+          && request.resource.data.role
+            == (room.hostId == request.auth.uid ? 'host' : 'viewer')
+          && request.resource.data.guestRequested == false
+          && request.resource.data.joinedAt == request.time
+          && request.resource.data.active == true;
+    }
+
+    function isValidLiveParticipantSelfUpdate(roomId, participantId) {
+        let changed = request.resource.data.diff(resource.data).affectedKeys();
+        let roomPath = /databases/$(database)/documents/liveRooms/$(roomId);
+        let room = get(roomPath).data;
+        let previousReactionAt = resource.data.get('lastReactionAt', null);
+        return participantId == request.auth.uid
+          && changed.hasOnly([
+            'name', 'photoURL', 'role', 'guestRequested', 'joinedAt',
+            'active', 'leftAt', 'offer', 'offerId', 'lastReactionAt'
+          ])
+          && (
+            (changed.hasAny(['lastReactionAt'])
+              && changed.hasOnly(['lastReactionAt'])
+              && request.resource.data.lastReactionAt == request.time
+              && (!(previousReactionAt is timestamp)
+                || request.time - previousReactionAt >= duration.value(2, 's')))
+            || (changed.hasAny(['offer', 'offerId'])
+              && changed.hasOnly(['offer', 'offerId'])
+              && room.status == 'live'
+              && resource.data.active == true
+              && resource.data.role in ['viewer', 'guest']
+              && request.resource.data.offer is map
+              && request.resource.data.offer.keys().hasOnly(['type', 'sdp'])
+              && request.resource.data.offer.type == 'offer'
+              && request.resource.data.offer.sdp is string
+              && request.resource.data.offer.sdp.size() <= 6000
+              && request.resource.data.offerId is number)
+            || (changed.hasAny(['active', 'leftAt', 'joinedAt'])
+              && changed.hasOnly([
+                'name', 'photoURL', 'role', 'guestRequested', 'active', 'joinedAt'
+              ])
+              && room.status == 'live'
+              && request.resource.data.uid == resource.data.uid
+              && request.resource.data.name is string
+              && request.resource.data.name.size() > 0
+              && request.resource.data.name.size() <= 80
+              && (request.resource.data.photoURL == null
+                || (request.resource.data.photoURL is string
+                  && request.resource.data.photoURL.size() <= 2000))
+              && request.resource.data.role
+                == (room.hostId == request.auth.uid ? 'host' : 'viewer')
+              && request.resource.data.guestRequested == false
+              && request.resource.data.active == true
+              && request.resource.data.joinedAt == request.time)
+            || (changed.hasOnly(['guestRequested'])
+              && request.resource.data.guestRequested is bool
+              && request.resource.data.active == true
+              && request.resource.data.role == resource.data.role)
+            || (changed.hasOnly(['active', 'leftAt'])
+              && request.resource.data.active == false
+              && request.resource.data.leftAt == request.time)
+          );
+    }
+
+    function isValidLiveParticipantHostUpdate(roomId) {
+        let changed = request.resource.data.diff(resource.data).affectedKeys();
+        let roomPath = /databases/$(database)/documents/liveRooms/$(roomId);
+        let room = get(roomPath).data;
+        return room.hostId == request.auth.uid
+          && room.status == 'live'
+          && (
+            (changed.hasOnly(['role', 'guestRequested'])
+              && resource.data.active == true
+              && resource.data.role == 'viewer'
+              && resource.data.guestRequested == true
+              && request.resource.data.role == 'guest'
+              && request.resource.data.guestRequested == false)
+            || (changed.hasOnly(['answer', 'answerId'])
+              && resource.data.active == true
+              && resource.data.offer is map
+              && request.resource.data.answer is map
+              && request.resource.data.answer.keys().hasOnly(['type', 'sdp'])
+              && request.resource.data.answer.type == 'answer'
+              && request.resource.data.answer.sdp is string
+              && request.resource.data.answer.sdp.size() <= 6000
+              && request.resource.data.answerId is number)
+          );
+    }
+
+    function isValidIceCandidate() {
+        return request.resource.data.keys().hasOnly([
+            'candidate', 'sdpMid', 'sdpMLineIndex', 'usernameFragment'
+          ])
+          && request.resource.data.candidate is string
+          && request.resource.data.candidate.size() <= 5000
+          && (!('sdpMid' in request.resource.data)
+            || request.resource.data.sdpMid == null
+            || (request.resource.data.sdpMid is string && request.resource.data.sdpMid.size() <= 100))
+          && (!('sdpMLineIndex' in request.resource.data)
+            || request.resource.data.sdpMLineIndex == null
+            || request.resource.data.sdpMLineIndex is int)
+          && (!('usernameFragment' in request.resource.data)
+            || request.resource.data.usernameFragment == null
+            || (request.resource.data.usernameFragment is string
+              && request.resource.data.usernameFragment.size() <= 100));
+    }
+
+    function isValidPostActivityUpdate() {
+      return request.resource.data.diff(resource.data).affectedKeys().hasOnly(['lastPostAt'])
+        && request.resource.data.lastPostAt == request.time;
+    }
+
+    function isValidBestGameScoreUpdate() {
+      let changed = request.resource.data.diff(resource.data).affectedKeys();
+      return changed.hasOnly(['bestSnakeScore', 'best2048Score'])
+        && (!changed.hasAny(['bestSnakeScore'])
+          || (request.resource.data.bestSnakeScore is int
+            && request.resource.data.bestSnakeScore >= resource.data.get('bestSnakeScore', 0)
+            && request.resource.data.bestSnakeScore <= 10000000))
+        && (!changed.hasAny(['best2048Score'])
+          || (request.resource.data.best2048Score is int
+            && request.resource.data.best2048Score >= resource.data.get('best2048Score', 0)
+            && request.resource.data.best2048Score <= 10000000));
+    }
+
+    function isValidSelfClanMembershipUpdate(userId) {
+      let changed = request.resource.data.diff(resource.data).affectedKeys();
+      let oldClanId = resource.data.get('clanId', null);
+      let newClanId = request.resource.data.get('clanId', null);
+      let clanPath = /databases/$(database)/documents/clans/$(newClanId);
+      let oldClanPath = /databases/$(database)/documents/clans/$(oldClanId);
+      let newClan = getAfter(clanPath).data;
+      let oldClanAfter = getAfter(oldClanPath).data;
+      let clanFields = ['clanId', 'clanTag', 'clanColor', 'clanRole', 'clanJoinedAt'];
+      return request.auth.uid == userId
+        && changed.hasOnly(clanFields)
+        && changed.hasAll(clanFields)
+        && (
+          (oldClanId == null
+            && newClanId is string
+            && existsAfter(clanPath)
+            && userId in newClan.get('members', [])
+            && request.resource.data.clanTag == newClan.get('tag', '')
+            && request.resource.data.clanColor == newClan.get('color', '#FFE000')
+            && request.resource.data.clanRole in ['owner', 'member']
+            && request.resource.data.clanJoinedAt == request.time)
+          || (oldClanId is string
+            && !('clanId' in request.resource.data)
+            && !('clanRole' in request.resource.data)
+            && (
+              (existsAfter(oldClanPath)
+                && !(userId in oldClanAfter.get('members', [])))
+              || (exists(oldClanPath)
+                && get(oldClanPath).data.ownerId == userId)
+            ))
+        );
+    }
+
+    function isValidSelfClanOwnerTransfer(userId) {
+      let clanId = resource.data.get('clanId', '');
+      let clanPath = /databases/$(database)/documents/clans/$(clanId);
+      return request.auth.uid == userId
+        && resource.data.get('clanRole', '') == 'owner'
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['clanRole'])
+        && request.resource.data.clanRole == 'modo'
+        && exists(clanPath)
+        && get(clanPath).data.ownerId == userId
+        && getAfter(clanPath).data.ownerId != userId;
+    }
+
+    function isValidClanModoPermissions(permissions, modos) {
+      return permissions is map
+        && permissions.keys().hasOnly(['manageMembers', 'moderateWall', 'moderateChat'])
+        && permissions.keys().hasAll(['manageMembers', 'moderateWall', 'moderateChat'])
+        && permissions.manageMembers is list
+        && permissions.manageMembers.hasOnly(modos)
+        && permissions.moderateWall is list
+        && permissions.moderateWall.hasOnly(modos)
+        && permissions.moderateChat is list
+        && permissions.moderateChat.hasOnly(modos);
+    }
+
+    function isValidClanCreate(clanId) {
+      let tagPath = /databases/$(database)/documents/clanTags/$(request.resource.data.tag);
+      let userPath = /databases/$(database)/documents/users/$(request.auth.uid);
+      return request.resource.data.keys().hasOnly([
+          'name', 'tag', 'description', 'color', 'ownerId', 'ownerName',
+          'members', 'modos', 'modoPermissions', 'memberCount', 'totalActivity', 'joinType', 'createdAt'
+        ])
+        && request.resource.data.name is string
+        && request.resource.data.name.size() > 0
+        && request.resource.data.name.size() <= 40
+        && request.resource.data.tag is string
+        && request.resource.data.tag.matches('^[A-Z0-9]{2,6}$')
+        && request.resource.data.description is string
+        && request.resource.data.description.size() <= 300
+        && request.resource.data.color.matches('^#[0-9a-fA-F]{6}$')
+        && request.resource.data.ownerId == request.auth.uid
+        && request.resource.data.ownerName is string
+        && request.resource.data.ownerName.size() <= 80
+        && request.resource.data.members == [request.auth.uid]
+        && request.resource.data.modos == []
+        && (!('modoPermissions' in request.resource.data)
+          || isValidClanModoPermissions(request.resource.data.modoPermissions, []))
+        && request.resource.data.memberCount == 1
+        && request.resource.data.totalActivity == 0
+        && request.resource.data.joinType in ['open', 'invite']
+        && request.resource.data.createdAt == request.time
+        && notInClan(request.auth.uid)
+        && existsAfter(tagPath)
+        && getAfter(tagPath).data.clanId == clanId
+        && getAfter(tagPath).data.ownerId == request.auth.uid
+        && getAfter(userPath).data.clanId == clanId
+        && getAfter(userPath).data.clanRole == 'owner';
+    }
+
+    function isValidClanSelfLeaveUpdate(clanId) {
+      let changed = request.resource.data.diff(resource.data).affectedKeys();
+      let oldMembers = resource.data.get('members', []);
+      let newMembers = request.resource.data.get('members', []);
+      let oldModos = resource.data.get('modos', []);
+      let newModos = request.resource.data.get('modos', oldModos);
+      let oldPermissions = resource.data.get('modoPermissions', null);
+      let newPermissions = request.resource.data.get('modoPermissions', oldPermissions);
+      let wasModo = request.auth.uid in oldModos;
+      return isClanMember(clanId)
+        && request.auth.uid != resource.data.ownerId
+        && changed.hasOnly(['members', 'memberCount', 'modos', 'modoPermissions'])
+        && changed.hasAny(['members', 'memberCount'])
+        && oldMembers is list
+        && newMembers is list
+        && newMembers.size() == oldMembers.size() - 1
+        && oldMembers.hasAll(newMembers)
+        && !(request.auth.uid in newMembers)
+        && request.resource.data.memberCount == resource.data.memberCount - 1
+        && (
+          (!wasModo
+            && newModos == oldModos
+            && newPermissions == oldPermissions)
+          || (wasModo
+            && newModos == oldModos.removeAll([request.auth.uid])
+            && isValidClanModoPermissions(newPermissions, newModos))
+        );
+    }
+
+    function isValidClanModoKick(clanId) {
+      let changed = request.resource.data.diff(resource.data).affectedKeys();
+      let oldMembers = resource.data.get('members', []);
+      let newMembers = request.resource.data.get('members', []);
+      let removedMembers = oldMembers.removeAll(newMembers);
+      let oldModos = resource.data.get('modos', []);
+      let newModos = request.resource.data.get('modos', oldModos);
+      let oldPermissions = resource.data.get('modoPermissions', null);
+      let newPermissions = request.resource.data.get('modoPermissions', oldPermissions);
+      let removedModo = removedMembers.size() == 1 && oldModos.hasAny(removedMembers);
+      return hasClanPermission(clanId, 'manageMembers')
+        && changed.hasOnly(['members', 'memberCount', 'modos', 'modoPermissions'])
+        && changed.hasAny(['members', 'memberCount'])
+        && oldMembers is list
+        && newMembers is list
+        && removedMembers.size() == 1
+        && newMembers.size() == oldMembers.size() - 1
+        && oldMembers.hasAll(newMembers)
+        && removedMembers[0] != resource.data.ownerId
+        && request.resource.data.memberCount == resource.data.memberCount - 1
+        && resource.data.ownerId in newMembers
+        && oldModos is list
+        && newModos is list
+        && newModos == oldModos.removeAll(removedMembers)
+        && (
+          (removedModo
+            && isClanOwner(clanId)
+            && isValidClanModoPermissions(newPermissions, newModos))
+          || (!removedModo
+            && !(changed.hasAny(['modos', 'modoPermissions']))
+            && newPermissions == oldPermissions)
+        );
+    }
+
+    function isValidClanModeratorsUpdate(clanId) {
+      let changed = request.resource.data.diff(resource.data).affectedKeys();
+      let oldModos = resource.data.get('modos', []);
+      let newModos = request.resource.data.get('modos', []);
+      let addedModos = newModos.removeAll(oldModos);
+      let removedModos = oldModos.removeAll(newModos);
+      return isClanOwner(clanId)
+        && changed.hasOnly(['modos', 'modoPermissions'])
+        && changed.hasAny(['modos', 'modoPermissions'])
+        && oldModos is list
+        && newModos is list
+        && newModos.hasOnly(resource.data.get('members', []))
+        && !(resource.data.ownerId in newModos)
+        && isValidClanModoPermissions(request.resource.data.get('modoPermissions', null), newModos)
+        && addedModos.size() + removedModos.size() <= 1
+        && (addedModos.size() == 0
+          || (existsAfter(/databases/$(database)/documents/users/$(addedModos[0]))
+            && getAfter(/databases/$(database)/documents/users/$(addedModos[0])).data.get('clanId', null) == clanId
+            && getAfter(/databases/$(database)/documents/users/$(addedModos[0])).data.get('clanRole', '') == 'modo'))
+        && (removedModos.size() == 0
+          || (existsAfter(/databases/$(database)/documents/users/$(removedModos[0]))
+            && getAfter(/databases/$(database)/documents/users/$(removedModos[0])).data.get('clanId', null) == clanId
+            && getAfter(/databases/$(database)/documents/users/$(removedModos[0])).data.get('clanRole', '') == 'member'));
+    }
+
+    function isValidClanOwnerMetadataUpdate(clanId) {
+      let changed = request.resource.data.diff(resource.data).affectedKeys();
+      return isClanOwner(clanId)
+        && changed.hasOnly(['name', 'description', 'color', 'joinType'])
+        && (!changed.hasAny(['name'])
+          || (request.resource.data.name is string
+            && request.resource.data.name.size() > 0
+            && request.resource.data.name.size() <= 40))
+        && (!changed.hasAny(['description'])
+          || (request.resource.data.description is string
+            && request.resource.data.description.size() <= 300))
+        && (!changed.hasAny(['color'])
+          || request.resource.data.color.matches('^#[0-9a-fA-F]{6}$'))
+        && (!changed.hasAny(['joinType'])
+          || request.resource.data.joinType in ['open', 'invite']);
+    }
+
+    function isValidClanOwnerTransfer(clanId) {
+      let changed = request.resource.data.diff(resource.data).affectedKeys();
+      let oldOwnerPath = /databases/$(database)/documents/users/$(request.auth.uid);
+      let newOwnerId = request.resource.data.ownerId;
+      let newOwnerPath = /databases/$(database)/documents/users/$(newOwnerId);
+      let oldModos = resource.data.get('modos', []);
+      let newModos = request.resource.data.get('modos', []);
+      let permissions = request.resource.data.get('modoPermissions', null);
+      return isClanOwner(clanId)
+        && changed.hasOnly(['ownerId', 'modos', 'modoPermissions'])
+        && newOwnerId is string
+        && newOwnerId != request.auth.uid
+        && newOwnerId in resource.data.members
+        && newModos is list
+        && newModos == oldModos.removeAll([newOwnerId, request.auth.uid]).concat([request.auth.uid])
+        && isValidClanModoPermissions(permissions, newModos)
+        && permissions.manageMembers.hasAny([request.auth.uid])
+        && permissions.moderateWall.hasAny([request.auth.uid])
+        && permissions.moderateChat.hasAny([request.auth.uid])
+        && getAfter(oldOwnerPath).data.clanRole == 'modo'
+        && getAfter(newOwnerPath).data.clanRole == 'owner'
+        && getAfter(newOwnerPath).data.clanId == clanId;
+    }
+
+    function isValidAdminUserUpdate() {
+      let changed = request.resource.data.diff(resource.data).affectedKeys();
+      return (changed.hasOnly(['grade']) && hasAdminPermission('grades'))
+        || (changed.hasOnly(['verified', 'banned', 'bannedUntil', 'teamMember'])
+          && hasAdminPermission('users'))
+        || (changed.hasOnly(['eclairs']) && hasAdminPermission('eclairs'))
+        || (changed.hasOnly(['profileBoxColors'])
+          && hasAdminPermission('profileBoxColors')
+          && validProfileBoxColors(request.resource.data.get('profileBoxColors', {})));
+    }
+
+    function isValidSelfUserUpdate(userId) {
+      let changed = request.resource.data.diff(resource.data).affectedKeys();
+      return request.auth.uid == userId && (
+        (changed.hasOnly(['afkSessionStartedAt']) && isValidAfkSessionStart())
+        || (changed.hasAny(['afkLastRewardAt', 'afkDailyDate', 'afkDailyEclairs'])
+          && isValidAfkRewardUpdate())
+        || (changed.hasAny(['lastPollRewardPostId'])
+          && isValidPollRewardUpdate(userId))
+        || (changed.hasAny(['lastLiveSupportRoom'])
+          && isValidLiveViewerRewardUpdate(userId))
+        || (changed.hasAny(['lastLiveHostRoom'])
+          && isValidLiveHostRewardUpdate(userId))
+        || (changed.hasAny(['lastGameReset', 'lastGameRewardAt', 'gamePlays'])
+          && isValidArcadeRewardUpdate())
+        || (changed.hasAny(['achievements'])
+          && isValidAchievementRewardUpdate())
+        || (changed.hasAny(['ownedThemes'])
+          && isValidThemePurchaseUpdate())
+        || (changed.hasAny(['lastRecoveryCode'])
+          && isValidRecoveryRewardUpdate(userId))
+        || (changed.hasAny(['vipExpiry'])
+          && isValidVipPurchaseUpdate())
+        || (changed.hasOnly(['eclairs']) && isValidEclairDebit())
+        || (changed.hasAny([
+            'displayName', 'handle', 'bio', 'photoURL', 'bannerURL',
+            'favoriteGames', 'platforms', 'socialLinks'
+          ]) && isValidSelfProfileUpdate())
+        || (changed.hasAny([
+            'privateProfile', 'doNotDisturb', 'notificationPreferences'
+          ]) && isValidSelfSettingsUpdate())
+        || (changed.hasOnly(['lastLoginProvider'])
+          && request.resource.data.lastLoginProvider
+            == request.auth.token.firebase.sign_in_provider)
+        || (changed.hasOnly(['following']) && isValidFollowingUpdate(userId))
+        || (changed.hasOnly(['savedPosts']) && isValidSavedPostsUpdate(userId))
+        || (changed.hasAny([
+            'commentCount', 'lastCommentAt', 'lastCommentPostId', 'lastCommentId'
+          ])
+          && isValidCommentCounterUpdate())
+        || (changed.hasOnly(['lastPostAt']) && isValidPostActivityUpdate())
+        || (changed.hasAny(['bestSnakeScore', 'best2048Score'])
+          && isValidBestGameScoreUpdate())
+        || (changed.hasAny(['clanId', 'clanTag', 'clanColor', 'clanJoinedAt'])
+          && isValidSelfClanMembershipUpdate(userId))
+        || (changed.hasOnly(['clanRole'])
+          && isValidSelfClanOwnerTransfer(userId))
+        || (changed.hasOnly(['lastActive'])
+          && request.resource.data.lastActive == request.time)
+      );
+    }
+
+    function isValidClanModeratorRoleUpdate(userId) {
+      let clanId = resource.data.get('clanId', '');
+      let clanPath = /databases/$(database)/documents/clans/$(clanId);
+      let clanBefore = get(clanPath).data;
+      let clanAfter = getAfter(clanPath).data;
+      let wasModo = userId in clanBefore.get('modos', []);
+      let isModo = userId in clanAfter.get('modos', []);
+      return request.auth.uid != userId
+        && resource.data.get('clanId', null) is string
+        && exists(clanPath)
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['clanRole'])
+        && clanBefore.ownerId == request.auth.uid
+        && clanAfter.ownerId == request.auth.uid
+        && userId in clanAfter.get('members', [])
+        && wasModo != isModo
+        && request.resource.data.clanRole == (isModo ? 'modo' : 'member');
+    }
+
+    function isValidExternalUserUpdate(userId) {
+      let changed = request.resource.data.diff(resource.data).affectedKeys();
+      return request.auth.uid != userId && (
+        (changed.hasOnly(['followers'])
+          && resource.data.followers is list
+          && request.resource.data.followers is list
+          && (resource.data.followers.concat([request.auth.uid]) == request.resource.data.followers
+            || resource.data.followers.removeAll([request.auth.uid]) == request.resource.data.followers))
+        || (changed.hasOnly(['clanRole'])
+          && resource.data.get('clanId', null) is string
+          && get(/databases/$(database)/documents/clans/$(resource.data.clanId)).data.ownerId == request.auth.uid
+          && getAfter(/databases/$(database)/documents/clans/$(resource.data.clanId)).data.ownerId == userId
+          && request.resource.data.clanRole == 'owner')
+        || (changed.hasOnly(['clanRole'])
+          && isValidClanModeratorRoleUpdate(userId))
+        || (resource.data.get('clanId', null) is string
+          && (changed.hasOnly(['clanId', 'clanTag', 'clanColor', 'clanRole', 'clanJoinedAt']))
+          && !('clanId' in request.resource.data)
+          && !('clanRole' in request.resource.data)
+          && exists(/databases/$(database)/documents/clans/$(resource.data.clanId))
+          && (
+            ((get(/databases/$(database)/documents/clans/$(resource.data.clanId)).data.ownerId == request.auth.uid
+                || (hasClanPermission(resource.data.clanId, 'manageMembers')
+                  && !(userId in get(/databases/$(database)/documents/clans/$(resource.data.clanId)).data.get('modos', []))))
+              && (!existsAfter(/databases/$(database)/documents/clans/$(resource.data.clanId))
+                || !(userId in getAfter(/databases/$(database)/documents/clans/$(resource.data.clanId)).data.members)))
+            || hasAdminPermission('users')
+          ))
+      );
+    }
+
+    match /admins/{uid} {
+  allow read: if hasAdminPermission('manageAccess')
+    || hasAdminPermission('users') || hasAdminPermission('eclairs');
+  // Un admin peut en promouvoir un autre, mais pas se supprimer lui-même
+  allow write: if hasAdminPermission('manageAccess') && request.auth.uid != uid;
+  // Pour supprimer : même règle
+  allow delete: if hasAdminPermission('manageAccess') && request.auth.uid != uid;
+}
+    match /adminRoles/{roleId} {
+      allow get: if isEmailVerified() && (
+        isModo()
+        || permissionRoleForUser() == roleId
+      );
+      allow list: if isEmailVerified() && (isModo() || hasAdminPermission('manageAccess'));
+      allow create, update: if hasAdminPermission('manageAccess')
+        && isActivePermissionRole(roleId)
+        && request.resource.data.keys().hasOnly(['permissions', 'updatedAt', 'updatedBy'])
+        && validPermissionMap(request.resource.data.permissions);
+      allow delete: if hasAdminPermission('manageAccess')
+        && isActivePermissionRole(roleId);
+    }
+    match /adminMemberPermissions/{uid} {
+      allow read: if isEmailVerified() && (request.auth.uid == uid || hasAdminPermission('manageAccess'));
+      allow create, update: if hasAdminPermission('manageAccess')
+        && request.resource.data.keys().hasOnly(['permissions', 'updatedAt', 'updatedBy'])
+        && validPermissionMap(request.resource.data.permissions);
+      allow delete: if hasAdminPermission('manageAccess');
+      allow list: if hasAdminPermission('manageAccess');
+    }
+    match /site_content/{contentId} {
+      allow read: if isEmailVerified();
+      allow write: if hasAdminPermission('updates');
+    }
+    match /siteAnalyticsVisits/{visitId} {
+      function isAnalyticsSession() {
+        return request.auth != null
+          && request.auth.token.firebase.sign_in_provider == 'anonymous';
+      }
+      allow get: if hasAdminPermission('analytics')
+        || (isAnalyticsSession()
+          && visitId.matches('^' + request.auth.uid + '_[0-9]{4}-[0-9]{2}-[0-9]{2}$'));
+      allow list: if hasAdminPermission('analytics')
+        || (isAnalyticsSession() && resource.data.ownerId == request.auth.uid);
+      allow create: if isAnalyticsSession()
+        && request.resource.data.keys().hasOnly([
+          'ownerId', 'region', 'dayKey', 'visitedAt', 'expiresAt'
+        ])
+        && request.resource.data.keys().hasAll([
+          'ownerId', 'region', 'dayKey', 'visitedAt', 'expiresAt'
+        ])
+        && request.resource.data.ownerId == request.auth.uid
+        && request.resource.data.dayKey is string
+        && request.resource.data.dayKey.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
+        && visitId == request.auth.uid + '_' + request.resource.data.dayKey
+        && request.resource.data.region in [
+          'Africa', 'Americas', 'Asia', 'Europe', 'Oceania', 'Unknown'
+        ]
+        && request.resource.data.visitedAt is timestamp
+        && request.resource.data.visitedAt <= request.time
+        && request.resource.data.visitedAt > request.time - duration.value(1, 'd')
+        && request.resource.data.expiresAt is timestamp
+        && request.resource.data.expiresAt > request.time
+        && request.resource.data.expiresAt <= request.time + duration.value(121, 'd');
+      allow update: if false;
+      allow delete: if hasAdminPermission('analytics')
+        || (isAnalyticsSession() && resource.data.ownerId == request.auth.uid);
+    }
+    match /recoveryCodes/{codeId} {
+      allow get: if isEmailVerified();
+      allow list: if hasAdminPermission('recoveryCodes');
+      allow create, delete: if hasAdminPermission('recoveryCodes');
+      allow update: if hasAdminPermission('recoveryCodes') || (
+        isEmailVerified()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['redeemedCount'])
+        && resource.data.get('redeemedBy', null) == null
+        && !resource.data.get('redeemedByUids', []).hasAny([request.auth.uid])
+        && request.resource.data.redeemedCount == resource.data.get('redeemedCount', 0) + 1
+        && request.resource.data.redeemedCount is int
+        && existsAfter(/databases/$(database)/documents/recoveryCodes/$(codeId)/claims/$(request.auth.uid))
+        && getAfter(/databases/$(database)/documents/recoveryCodes/$(codeId)/claims/$(request.auth.uid)).data.createdAt == request.time
+        && getAfter(/databases/$(database)/documents/users/$(request.auth.uid)).data.lastRecoveryCode == codeId
+      );
+      match /claims/{userId} {
+        allow get: if isEmailVerified() && (request.auth.uid == userId || hasAdminPermission('recoveryCodes'));
+        allow list: if hasAdminPermission('recoveryCodes');
+        allow create: if isEmailVerified() && isValidRecoveryClaimCreate(codeId, userId);
+        allow update: if false;
+        allow delete: if hasAdminPermission('recoveryCodes');
+      }
+    }
+    match /modos/{uid} {
+      allow read: if isEmailVerified();
+      allow write: if hasAdminPermission('manageAccess');
+    }
+    match /pendingSignups/{userId} {
+      allow get: if request.auth != null && request.auth.uid == userId;
+      allow list: if false;
+      allow create: if request.auth != null
+        && request.auth.uid == userId
+        && request.auth.token.email_verified == false
+        && request.resource.data.keys().hasOnly([
+          'displayName', 'handle', 'ageConsent', 'ageConsentAt', 'createdAt'
+        ])
+        && request.resource.data.keys().hasAll([
+          'displayName', 'handle', 'ageConsent', 'ageConsentAt', 'createdAt'
+        ])
+        && request.resource.data.displayName is string
+        && request.resource.data.displayName.size() > 0
+        && request.resource.data.displayName.size() <= 80
+        && request.resource.data.handle is string
+        && request.resource.data.handle.matches('^[a-z0-9_]{3,30}$')
+        && request.resource.data.ageConsent == true
+        && request.resource.data.ageConsentAt == request.time
+        && request.resource.data.createdAt == request.time;
+      allow update: if false;
+      allow delete: if isEmailVerified() && request.auth.uid == userId;
+    }
+    match /users/{userId} {
+      allow read: if isEmailVerified() || (
+        request.auth != null
+        && request.auth.uid == userId
+        && request.auth.token.email_verified == true
+      );
+      allow delete: if isEmailVerified() && request.auth.uid == userId;
+
+      // Création : le grade ne peut PAS être admin/modo/vip
+      allow create: if isEmailVerified()
+        && request.auth.uid == userId
+        && request.resource.data.grade in ['zappeur']
+        && request.resource.data.get('eclairs', 0) in [0, 5]
+        && (request.resource.data.get('eclairs', 0) != 5
+          || request.resource.data.get('achievements', {}).get('bienvenue', false) == true)
+        && request.resource.data.get('referrals', 0) == 0
+        && request.resource.data.get('referralRewardClaimed', false) == false
+        && request.resource.data.get('banned', false) == false
+        && request.resource.data.get('bannedUntil', null) == null
+        && request.resource.data.get('teamMember', false) == false;
+
+      allow update: if isEmailVerified()
+        && (isValidSelfUserUpdate(userId)
+          || isValidAdminUserUpdate()
+          || isValidExternalUserUpdate(userId));
+
+      match /notifications/{notificationId} {
+        allow read: if isEmailVerified() && request.auth.uid == userId;
+        allow create: if isEmailVerified()
+          && request.resource.data.keys().hasOnly(['type', 'actorId', 'actorName', 'actorPhoto', 'contentType', 'postId', 'excerpt', 'moderationReason', 'read', 'createdAt'])
+          && (
+            request.resource.data.actorId == request.auth.uid
+            || (request.resource.data.type == 'mention'
+              && (hasAdminPermission('moderation') || hasAdminPermission('posts') || hasAdminPermission('ads'))
+              && existsAfter(/databases/$(database)/documents/posts/$(request.resource.data.postId))
+              && getAfter(/databases/$(database)/documents/posts/$(request.resource.data.postId)).data.authorId == request.resource.data.actorId)
+          )
+          && request.resource.data.type in ['follow', 'like', 'comment', 'message', 'live', 'post_rejected', 'mention']
+          && (request.resource.data.type == 'follow' || request.resource.data.postId.size() > 0)
+          && request.resource.data.actorName is string
+          && request.resource.data.actorName.size() <= 80
+          && request.resource.data.contentType in ['post', 'video', 'message', 'live']
+          && request.resource.data.postId is string
+          && request.resource.data.excerpt is string
+          && request.resource.data.excerpt.size() <= 100
+          && (request.resource.data.type != 'post_rejected' || (
+            (hasAdminPermission('moderation') || hasAdminPermission('ads'))
+            && request.resource.data.contentType == 'post'
+            && request.resource.data.moderationReason is string
+            && request.resource.data.moderationReason.size() > 0
+            && request.resource.data.moderationReason.size() <= 500
+            && existsAfter(/databases/$(database)/documents/posts/$(request.resource.data.postId))
+            && getAfter(/databases/$(database)/documents/posts/$(request.resource.data.postId)).data.authorId == userId
+            && getAfter(/databases/$(database)/documents/posts/$(request.resource.data.postId)).data.status == 'rejected'
+          ))
+          && (request.resource.data.type != 'mention' || (
+            request.resource.data.contentType == 'post'
+            && existsAfter(/databases/$(database)/documents/posts/$(request.resource.data.postId))
+            && getAfter(/databases/$(database)/documents/posts/$(request.resource.data.postId)).data.status in ['approved', 'approved_circle']
+            && getAfter(/databases/$(database)/documents/posts/$(request.resource.data.postId)).data.mentionNotificationsSent == true
+            && getAfter(/databases/$(database)/documents/posts/$(request.resource.data.postId)).data.get('mentionedUserIds', []).hasAny([userId])
+            && getAfter(/databases/$(database)/documents/posts/$(request.resource.data.postId)).data.authorId == request.resource.data.actorId
+            && (getAfter(/databases/$(database)/documents/posts/$(request.resource.data.postId)).data.status != 'approved_circle'
+              || getAfter(/databases/$(database)/documents/posts/$(request.resource.data.postId)).data.get('allowedViewerIds', []).hasAny([userId]))
+          ))
+          && (request.resource.data.type == 'post_rejected' || !('moderationReason' in request.resource.data))
+          && request.resource.data.read == false
+          && request.resource.data.createdAt == request.time;
+        allow update: if isEmailVerified() && request.auth.uid == userId
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['read'])
+          && request.resource.data.read == true;
+        allow delete: if isEmailVerified() && request.auth.uid == userId;
+      }
+
+      match /drafts/{draftId} {
+        allow read, delete: if isEmailVerified() && request.auth.uid == userId;
+        allow create, update: if isEmailVerified()
+          && request.auth.uid == userId
+          && request.resource.data.keys().hasOnly([
+            'text', 'imageURL', 'audioURL', 'videoURL', 'pollOptions',
+            'pollDuration', 'linkPreview', 'clipGame', 'audience',
+            'updatedAt', 'createdAt'
+          ])
+          && request.resource.data.text is string
+          && request.resource.data.text.size() <= 500
+          && request.resource.data.pollOptions is list
+          && request.resource.data.pollOptions.size() <= 4
+          && request.resource.data.pollDuration is number
+          && request.resource.data.clipGame is string
+          && request.resource.data.clipGame.size() <= 80
+          && request.resource.data.audience is string
+          && request.resource.data.updatedAt == request.time
+          && request.resource.data.createdAt is timestamp;
+      }
+
+      match /groupInvitations/{conversationId} {
+        allow read: if isEmailVerified()
+          && (request.auth.uid == userId || isGroupAdmin(conversationId));
+        allow create: if isValidGroupInvitationWrite(userId, conversationId);
+        allow update: if (
+            resource.data.status in ['declined', 'cancelled']
+            && isValidGroupInvitationWrite(userId, conversationId)
+          )
+          || isValidGroupInvitationResponse(userId, conversationId)
+          || isValidGroupInvitationCancel(userId, conversationId);
+        allow delete: if canDeleteGroupArtifacts(conversationId);
+      }
+    }
+
+    match /circles/{circleId} {
+      allow read: if isEmailVerified()
+        && (resource.data.ownerId == request.auth.uid
+          || request.auth.uid in resource.data.memberIds);
+      allow create: if isEmailVerified()
+        && request.resource.data.ownerId == request.auth.uid
+        && request.resource.data.keys().hasOnly([
+          'ownerId', 'name', 'memberIds', 'createdAt', 'updatedAt'
+        ])
+        && request.resource.data.name is string
+        && request.resource.data.name.size() > 0
+        && request.resource.data.name.size() <= 40
+        && request.resource.data.memberIds is list
+        && request.resource.data.memberIds.size() > 0
+        && request.resource.data.memberIds.size() <= 200
+        && request.auth.uid in request.resource.data.memberIds
+        && request.resource.data.createdAt == request.time
+        && request.resource.data.updatedAt == request.time;
+      allow update: if isEmailVerified()
+        && resource.data.ownerId == request.auth.uid
+        && request.resource.data.diff(resource.data).affectedKeys()
+          .hasOnly(['name', 'memberIds', 'updatedAt'])
+        && request.resource.data.ownerId == resource.data.ownerId
+        && request.resource.data.name is string
+        && request.resource.data.name.size() > 0
+        && request.resource.data.name.size() <= 40
+        && request.resource.data.memberIds is list
+        && request.resource.data.memberIds.size() > 0
+        && request.resource.data.memberIds.size() <= 200
+        && request.auth.uid in request.resource.data.memberIds
+        && request.resource.data.updatedAt == request.time;
+      allow delete: if isEmailVerified() && resource.data.ownerId == request.auth.uid;
+    }
+
+    match /stories/{storyId} {
+      allow read: if isEmailVerified();
+      allow create: if isEmailVerified()
+        && request.resource.data.keys().hasOnly([
+          'mediaUrl', 'mediaType', 'text', 'authorId', 'authorName', 'authorPhoto',
+          'authorGrade', 'authorVerified', 'authorTeamMember',
+          'viewers', 'createdAt', 'expiresAt'
+        ])
+        && request.resource.data.authorId == request.auth.uid
+        && request.resource.data.mediaUrl is string
+        && request.resource.data.mediaUrl.size() <= 2000
+        && request.resource.data.mediaType in ['image', 'video', 'text']
+        && request.resource.data.get('text', '') is string
+        && request.resource.data.get('text', '').size() <= 500
+        && (
+          (request.resource.data.mediaType == 'text'
+            && request.resource.data.mediaUrl == ''
+            && request.resource.data.get('text', '').size() > 0)
+          || (request.resource.data.mediaType in ['image', 'video']
+            && request.resource.data.mediaUrl.matches('https://.*'))
+        )
+        && request.resource.data.authorName is string
+        && request.resource.data.authorName.size() <= 80
+        && (request.resource.data.authorPhoto == null
+          || (request.resource.data.authorPhoto is string
+            && request.resource.data.authorPhoto.size() <= 2000))
+        && request.resource.data.authorGrade is string
+        && request.resource.data.authorVerified is bool
+        && request.resource.data.authorTeamMember is bool
+        && isValidPostAuthorMetadata(request.resource.data)
+        && isValidPostMentions(request.resource.data, request.auth.uid)
+        && request.resource.data.viewers is list
+        && request.resource.data.viewers.size() == 0
+        && request.resource.data.createdAt == request.time
+        && request.resource.data.expiresAt is timestamp
+        && request.resource.data.expiresAt > request.time
+        && request.resource.data.expiresAt <= request.time + duration.value(25, 'h');
+      allow update: if isEmailVerified()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['viewers'])
+        && resource.data.get('viewers', []) is list
+        && request.resource.data.viewers is list
+        && request.resource.data.viewers.hasAll(resource.data.get('viewers', []))
+        && request.resource.data.viewers.size() == resource.data.get('viewers', []).size() + 1
+        && !resource.data.get('viewers', []).hasAny([request.auth.uid])
+        && request.resource.data.viewers.hasAny([request.auth.uid]);
+      allow delete: if isEmailVerified()
+        && (resource.data.authorId == request.auth.uid || hasAdminPermission('stories'));
+    }
+
+    match /creatorProfiles/{creatorId} {
+      allow read: if isEmailVerified();
+      allow create: if isEmailVerified()
+        && (hasAdminPermission('users')
+          || (request.auth.uid == creatorId
+            && request.resource.data.keys().hasOnly([
+              'enabled', 'displayName', 'photoURL', 'bio', 'color',
+              'subscriptionPrice', 'supportPrice', 'subscribersCount',
+              'supportersCount', 'createdAt'
+            ])
+            && request.resource.data.enabled == true
+            && request.resource.data.displayName is string
+            && request.resource.data.displayName.size() > 0
+            && request.resource.data.displayName.size() <= 80
+            && (request.resource.data.photoURL == null
+              || (request.resource.data.photoURL is string
+                && request.resource.data.photoURL.size() <= 2000))
+            && request.resource.data.bio is string
+            && request.resource.data.bio.size() <= 160
+            && request.resource.data.color.matches('^#[0-9a-fA-F]{6}$')
+            && request.resource.data.subscriptionPrice is int
+            && request.resource.data.subscriptionPrice > 0
+            && request.resource.data.subscriptionPrice <= 100000
+            && request.resource.data.supportPrice is int
+            && request.resource.data.supportPrice > 0
+            && request.resource.data.supportPrice <= 100000
+            && request.resource.data.subscribersCount == 0
+            && request.resource.data.supportersCount == 0
+            && request.resource.data.createdAt == request.time));
+      allow update: if isEmailVerified() && (
+        hasAdminPermission('users')
+        || (request.auth.uid == creatorId
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+            'enabled', 'displayName', 'photoURL', 'bio', 'color',
+            'subscriptionPrice', 'supportPrice'
+          ])
+          && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['enabled'])
+            || request.resource.data.enabled is bool)
+          && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['displayName'])
+            || (request.resource.data.displayName is string
+              && request.resource.data.displayName.size() > 0
+              && request.resource.data.displayName.size() <= 80))
+          && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['photoURL'])
+            || request.resource.data.photoURL == null
+            || (request.resource.data.photoURL is string
+              && request.resource.data.photoURL.size() <= 2000))
+          && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['bio'])
+            || (request.resource.data.bio is string
+              && request.resource.data.bio.size() <= 160))
+          && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['color'])
+            || request.resource.data.color.matches('^#[0-9a-fA-F]{6}$'))
+          && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['subscriptionPrice'])
+            || (request.resource.data.subscriptionPrice is int
+              && request.resource.data.subscriptionPrice > 0
+              && request.resource.data.subscriptionPrice <= 100000))
+          && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['supportPrice'])
+            || (request.resource.data.supportPrice is int
+              && request.resource.data.supportPrice > 0
+              && request.resource.data.supportPrice <= 100000)))
+        || (
+          request.resource.data.diff(resource.data).affectedKeys().hasOnly(['subscribersCount'])
+          && request.resource.data.get('subscribersCount', 0) == resource.data.get('subscribersCount', 0) + 1
+          && !exists(/databases/$(database)/documents/creatorSubscriptions/$(request.auth.uid + '_' + creatorId))
+          && existsAfter(/databases/$(database)/documents/creatorSubscriptions/$(request.auth.uid + '_' + creatorId))
+        )
+        || (
+          request.resource.data.diff(resource.data).affectedKeys().hasOnly(['subscribersCount'])
+          && request.resource.data.get('subscribersCount', 0) == resource.data.get('subscribersCount', 0) - 1
+          && exists(/databases/$(database)/documents/creatorSubscriptions/$(request.auth.uid + '_' + creatorId))
+          && !existsAfter(/databases/$(database)/documents/creatorSubscriptions/$(request.auth.uid + '_' + creatorId))
+        )
+        || (
+          request.resource.data.diff(resource.data).affectedKeys().hasOnly(['supportersCount', 'lastSupportId'])
+          && request.resource.data.diff(resource.data).affectedKeys().hasAll(['supportersCount', 'lastSupportId'])
+          && request.resource.data.get('supportersCount', 0) == resource.data.get('supportersCount', 0) + 1
+          && request.resource.data.lastSupportId is string
+          && existsAfter(/databases/$(database)/documents/creatorSupports/$(request.resource.data.lastSupportId))
+          && getAfter(/databases/$(database)/documents/creatorSupports/$(request.resource.data.lastSupportId)).data.supporterId == request.auth.uid
+          && getAfter(/databases/$(database)/documents/creatorSupports/$(request.resource.data.lastSupportId)).data.creatorId == creatorId
+          && getAfter(/databases/$(database)/documents/users/$(request.auth.uid)).data.eclairs
+            == get(/databases/$(database)/documents/users/$(request.auth.uid)).data.eclairs
+              - getAfter(/databases/$(database)/documents/creatorSupports/$(request.resource.data.lastSupportId)).data.amount
+        )
+      );
+      allow delete: if isEmailVerified()
+        && (request.auth.uid == creatorId || hasAdminPermission('users'));
+    }
+    match /creatorSubscriptions/{subscriptionId} {
+      allow read: if isEmailVerified() && (resource.data.subscriberId == request.auth.uid || resource.data.creatorId == request.auth.uid || hasAdminPermission('users'));
+      allow create: if isEmailVerified()
+        && request.resource.data.keys().hasOnly(['subscriberId', 'creatorId', 'price', 'createdAt'])
+        && request.resource.data.subscriberId == request.auth.uid
+        && request.resource.data.creatorId is string
+        && request.resource.data.creatorId != request.auth.uid
+        && subscriptionId == request.auth.uid + '_' + request.resource.data.creatorId
+        && exists(/databases/$(database)/documents/creatorProfiles/$(request.resource.data.creatorId))
+        && get(/databases/$(database)/documents/creatorProfiles/$(request.resource.data.creatorId)).data.enabled == true
+        && request.resource.data.price is int
+        && request.resource.data.price > 0
+        && request.resource.data.price
+          == get(/databases/$(database)/documents/creatorProfiles/$(request.resource.data.creatorId)).data.subscriptionPrice
+        && request.resource.data.createdAt == request.time
+        && getAfter(/databases/$(database)/documents/creatorProfiles/$(request.resource.data.creatorId)).data.subscribersCount
+          == get(/databases/$(database)/documents/creatorProfiles/$(request.resource.data.creatorId)).data.subscribersCount + 1
+        && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.eclairs
+          - getAfter(/databases/$(database)/documents/users/$(request.auth.uid)).data.eclairs
+          == request.resource.data.price;
+      allow update: if false;
+      allow delete: if isEmailVerified()
+        && resource.data.subscriberId == request.auth.uid
+        && exists(/databases/$(database)/documents/creatorProfiles/$(resource.data.creatorId))
+        && getAfter(/databases/$(database)/documents/creatorProfiles/$(resource.data.creatorId)).data.subscribersCount
+          == get(/databases/$(database)/documents/creatorProfiles/$(resource.data.creatorId)).data.subscribersCount - 1;
+    }
+    match /creatorSupports/{supportId} {
+      allow read: if isEmailVerified() && (resource.data.supporterId == request.auth.uid || resource.data.creatorId == request.auth.uid || hasAdminPermission('users'));
+      allow create: if isEmailVerified()
+        && request.resource.data.keys().hasOnly(['supporterId', 'creatorId', 'amount', 'createdAt'])
+        && request.resource.data.supporterId == request.auth.uid
+        && request.resource.data.creatorId is string
+        && request.resource.data.creatorId != request.auth.uid
+        && request.resource.data.amount is int
+        && request.resource.data.amount > 0
+        && request.resource.data.amount <= 100000
+        && request.resource.data.createdAt == request.time
+        && exists(/databases/$(database)/documents/creatorProfiles/$(request.resource.data.creatorId))
+        && get(/databases/$(database)/documents/creatorProfiles/$(request.resource.data.creatorId)).data.enabled == true
+        && request.resource.data.amount
+          == get(/databases/$(database)/documents/creatorProfiles/$(request.resource.data.creatorId)).data.supportPrice
+        && getAfter(/databases/$(database)/documents/creatorProfiles/$(request.resource.data.creatorId)).data.supportersCount
+          == get(/databases/$(database)/documents/creatorProfiles/$(request.resource.data.creatorId)).data.supportersCount + 1
+        && getAfter(/databases/$(database)/documents/creatorProfiles/$(request.resource.data.creatorId)).data.lastSupportId == supportId
+        && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.eclairs
+          - getAfter(/databases/$(database)/documents/users/$(request.auth.uid)).data.eclairs
+          == request.resource.data.amount;
+    }
+    match /creatorExclusiveContent/{contentId} {
+      allow read: if isEmailVerified()
+        && (resource.data.creatorId == request.auth.uid
+          || exists(/databases/$(database)/documents/creatorSubscriptions/$(request.auth.uid + '_' + resource.data.creatorId)));
+      allow create: if isEmailVerified()
+        && request.resource.data.creatorId == request.auth.uid
+        && request.resource.data.title is string
+        && request.resource.data.title.size() > 0
+        && request.resource.data.title.size() <= 100
+        && request.resource.data.content is string
+        && request.resource.data.content.size() > 0
+        && request.resource.data.content.size() <= 2000;
+      allow update: if isEmailVerified()
+        && resource.data.creatorId == request.auth.uid
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['title', 'content'])
+        && request.resource.data.title is string
+        && request.resource.data.title.size() > 0
+        && request.resource.data.title.size() <= 100
+        && request.resource.data.content is string
+        && request.resource.data.content.size() > 0
+        && request.resource.data.content.size() <= 2000;
+      allow delete: if isEmailVerified() && resource.data.creatorId == request.auth.uid;
+    }
+    match /posts/{postId} {
+      allow read: if canReadPost(resource.data);
+      allow create: if isEmailVerified()
+        && !isMaintenanceEnabled()
+        && request.resource.data.authorId == request.auth.uid
+        && request.resource.data.status == 'pending'
+        && isValidPostCreateShape(request.resource.data)
+        && isValidPostAuthorMetadata(request.resource.data)
+        && isValidPostMentions(request.resource.data, request.auth.uid)
+        && isValidPostRepost(request.resource.data)
+        && isValidCirclePostCreate()
+        && isValidPollCreate()
+        && (!('isAdvertisement' in request.resource.data) || request.resource.data.isAdvertisement == false || (
+          request.resource.data.adBrand is string
+          && request.resource.data.adBrand.size() > 0
+          && request.resource.data.adBrand.size() <= 80
+          && request.resource.data.adTitle is string
+          && request.resource.data.adTitle.size() > 0
+          && request.resource.data.adTitle.size() <= 100
+          && request.resource.data.adDescription is string
+          && request.resource.data.adDescription.size() > 0
+          && request.resource.data.adDescription.size() <= 500
+          && request.resource.data.adLink is string
+          && request.resource.data.adLink.matches('https://.*')
+          && request.resource.data.adContactEmail is string
+          && request.resource.data.adContactEmail.size() <= 160
+          && request.resource.data.adContactEmail.matches('.*@.*[.].*')
+          && (!('adImageURL' in request.resource.data) || request.resource.data.adImageURL == null || request.resource.data.adImageURL.matches('https://.*'))
+        ))
+        && (
+          !exists(/databases/$(database)/documents/users/$(request.auth.uid))
+          || !('lastPostAt' in get(/databases/$(database)/documents/users/$(request.auth.uid)).data)
+          || get(/databases/$(database)/documents/users/$(request.auth.uid)).data.lastPostAt == null
+          || request.time - get(/databases/$(database)/documents/users/$(request.auth.uid)).data.lastPostAt > duration.value(10, 's')
+        );
+      allow update: if isEmailVerified() && (
+        (request.resource.data.diff(resource.data).affectedKeys()
+          .hasOnly(['likes', 'commentCount', 'lastCommentId', 'poll'])
+          && canInteractWithPost(resource.data)
+          && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['likes'])
+              || isValidLikeToggle())
+          && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['commentCount'])
+              || isValidCommentCountChange(postId))
+          && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['poll'])
+              || isValidPollVote())) ||
+        (hasAdminPermission('moderation')
+          && request.resource.data.diff(resource.data).affectedKeys()
+            .hasOnly(['status', 'moderationReason', 'moderatedAt', 'moderatedBy', 'mentionNotificationsSent'])
+          && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['mentionNotificationsSent'])
+            || request.resource.data.mentionNotificationsSent == true)) ||
+        (hasAdminPermission('ads')
+          && resource.data.get('isAdvertisement', false) == true
+          && request.resource.data.diff(resource.data).affectedKeys()
+            .hasOnly(['status', 'moderationReason', 'moderatedAt', 'moderatedBy'])) ||
+        (hasAdminPermission('posts')
+          && resource.data.status == 'rejected'
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status'])) ||
+        (hasAdminPermission('posts')
+          && resource.data.status == 'pending'
+          && request.resource.data.diff(resource.data).affectedKeys()
+            .hasOnly(['status', 'mentionNotificationsSent'])
+          && request.resource.data.mentionNotificationsSent == true) ||
+        (hasAdminPermission('grades')
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['authorGrade'])) ||
+        (resource.data.authorId == request.auth.uid
+          && isValidPostOwnerEdit()) ||
+        (resource.data.circleOwnerId == request.auth.uid
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['allowedViewerIds'])
+          && request.resource.data.allowedViewerIds is list
+          && request.resource.data.allowedViewerIds.size() > 0
+          && request.resource.data.allowedViewerIds.size() <= 200
+          && request.resource.data.allowedViewerIds.hasAll([resource.data.circleOwnerId])
+          && getAfter(/databases/$(database)/documents/circles/$(resource.data.circleId)).data.memberIds
+            .hasAll(request.resource.data.allowedViewerIds)
+          && request.resource.data.status == resource.data.status) ||
+        (resource.data.circleOwnerId == request.auth.uid
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status'])
+          && request.resource.data.status == 'circle_archived') ||
+        (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['views'])
+          && request.resource.data.views == resource.data.get('views', 0) + 1
+          && canReadPost(resource.data)
+          && !exists(/databases/$(database)/documents/posts/$(postId)/views/$(request.auth.uid))
+          && existsAfter(/databases/$(database)/documents/posts/$(postId)/views/$(request.auth.uid))
+          && getAfter(/databases/$(database)/documents/posts/$(postId)/views/$(request.auth.uid)).data.uid == request.auth.uid)
+      );
+      allow delete: if isEmailVerified()
+        && (resource.data.authorId == request.auth.uid
+          || hasAdminPermission('posts') || hasAdminPermission('moderation')
+          || hasAdminPermission('reports') || hasAdminPermission('ads'));
+
+      match /comments/{commentId} {
+        allow read: if isEmailVerified() && (
+          resource.data.authorId == request.auth.uid
+          || canReadPost(get(/databases/$(database)/documents/posts/$(postId)).data)
+        );
+        allow create: if isEmailVerified()
+          && request.resource.data.keys().hasOnly([
+            'text', 'authorId', 'authorName', 'authorHandle', 'authorPhoto',
+            'authorGrade', 'authorVerified', 'authorTeamMember', 'createdAt'
+          ])
+          && request.resource.data.authorId == request.auth.uid
+          && request.resource.data.text is string
+          && request.resource.data.text.size() > 0
+          && request.resource.data.text.size() <= 500
+          && request.resource.data.authorName is string
+          && request.resource.data.authorName.size() <= 80
+          && request.resource.data.authorHandle is string
+          && request.resource.data.authorHandle.size() <= 30
+          && (request.resource.data.authorPhoto == null
+            || (request.resource.data.authorPhoto is string
+              && request.resource.data.authorPhoto.size() <= 2000))
+          && request.resource.data.authorGrade is string
+          && request.resource.data.authorGrade.size() <= 32
+          && request.resource.data.authorVerified is bool
+          && request.resource.data.authorTeamMember is bool
+          && isValidPostAuthorMetadata(request.resource.data)
+          && isValidPostMentions(request.resource.data, request.auth.uid)
+          && request.resource.data.createdAt == request.time
+          && canInteractWithPost(get(/databases/$(database)/documents/posts/$(postId)).data)
+          && (
+            !exists(/databases/$(database)/documents/users/$(request.auth.uid))
+            || !('lastCommentAt' in get(/databases/$(database)/documents/users/$(request.auth.uid)).data)
+            || get(/databases/$(database)/documents/users/$(request.auth.uid)).data.lastCommentAt == null
+            || request.time - get(/databases/$(database)/documents/users/$(request.auth.uid)).data.lastCommentAt > duration.value(5, 's')
+          );
+        allow update: if isEmailVerified() && (
+          (hasAdminPermission('grades')
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['authorGrade'])) ||
+          (resource.data.authorId == request.auth.uid
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['authorPhoto'])
+            && request.resource.data.authorPhoto
+              == get(/databases/$(database)/documents/users/$(request.auth.uid)).data.get('photoURL', null))
+        );
+        allow delete: if isEmailVerified()
+          && (resource.data.authorId == request.auth.uid
+            || hasAdminPermission('posts') || hasAdminPermission('moderation'));
+      }
+
+      match /views/{viewerId} {
+        allow read: if isEmailVerified() && viewerId == request.auth.uid;
+        allow create: if isEmailVerified()
+          && viewerId == request.auth.uid
+          && request.resource.data.keys().hasOnly(['uid', 'createdAt'])
+          && request.resource.data.keys().hasAll(['uid', 'createdAt'])
+          && request.resource.data.uid == request.auth.uid
+          && request.resource.data.createdAt == request.time
+          && canReadPost(get(/databases/$(database)/documents/posts/$(postId)).data)
+          && getAfter(/databases/$(database)/documents/posts/$(postId)).data
+            .diff(get(/databases/$(database)/documents/posts/$(postId)).data).affectedKeys().hasOnly(['views'])
+          && getAfter(/databases/$(database)/documents/posts/$(postId)).data.get('views', 0)
+            == get(/databases/$(database)/documents/posts/$(postId)).data.get('views', 0) + 1;
+        allow update, delete: if false;
+      }
+    }
+
+    function isClanMember(clanId) {
+      return isEmailVerified() && (
+        request.auth.uid in get(/databases/$(database)/documents/clans/$(clanId)).data.members
+      );
+    }
+    function isClanOwner(clanId) {
+      return isEmailVerified() &&
+        get(/databases/$(database)/documents/clans/$(clanId)).data.ownerId == request.auth.uid;
+    }
+    function isClanModo(clanId) {
+      return isEmailVerified() && (
+        isClanOwner(clanId) ||
+        request.auth.uid in get(/databases/$(database)/documents/clans/$(clanId)).data.modos
+      );
+    }
+    function hasClanPermission(clanId, permission) {
+      let clan = get(/databases/$(database)/documents/clans/$(clanId)).data;
+      let permissions = clan.get('modoPermissions', null);
+      return isEmailVerified() && (
+        clan.ownerId == request.auth.uid ||
+        (request.auth.uid in clan.get('modos', [])
+          && (permissions == null
+            || (permissions is map
+              && request.auth.uid in permissions.get(permission, []))))
+      );
+    }
+    function notInClan(uid) {
+      return !exists(/databases/$(database)/documents/users/$(uid))
+        || !('clanId' in get(/databases/$(database)/documents/users/$(uid)).data)
+        || get(/databases/$(database)/documents/users/$(uid)).data.clanId == null;
+    }
+
+    match /clanTags/{tag} {
+      allow read: if isEmailVerified();
+      allow create: if isEmailVerified()
+        && request.resource.data.keys().hasOnly(['clanId', 'ownerId', 'createdAt'])
+        && request.resource.data.clanId is string
+        && request.resource.data.ownerId == request.auth.uid
+        && request.resource.data.createdAt == request.time
+        && existsAfter(/databases/$(database)/documents/clans/$(request.resource.data.clanId))
+        && getAfter(/databases/$(database)/documents/clans/$(request.resource.data.clanId)).data.tag == tag
+        && getAfter(/databases/$(database)/documents/clans/$(request.resource.data.clanId)).data.ownerId == request.auth.uid;
+      allow update: if false;
+      allow delete: if isEmailVerified() && (
+        !existsAfter(/databases/$(database)/documents/clans/$(resource.data.clanId))
+        && (hasAdminPermission('users') || resource.data.ownerId == request.auth.uid)
+      );
+    }
+
+    match /clans/{clanId} {
+      allow read: if isEmailVerified();
+
+      allow create: if isEmailVerified()
+        && !exists(/databases/$(database)/documents/clanTags/$(request.resource.data.tag))
+        && isValidClanCreate(clanId);
+
+      allow update: if isEmailVerified() && (
+        isValidClanOwnerMetadataUpdate(clanId) ||
+        isValidClanOwnerTransfer(clanId) ||
+        isValidClanModeratorsUpdate(clanId) ||
+        (isClanMember(clanId)
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['totalActivity'])
+          && request.resource.data.totalActivity == resource.data.totalActivity + 1
+        )
+        ||
+        (!(request.auth.uid in resource.data.members)
+          && resource.data.joinType == 'open'
+          && notInClan(request.auth.uid)
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['members', 'memberCount'])
+          && request.resource.data.members.size() == resource.data.members.size() + 1
+          && request.resource.data.members.hasAll(resource.data.members)
+          && request.resource.data.members.hasAny([request.auth.uid])
+          && request.resource.data.memberCount == resource.data.memberCount + 1)
+        ||
+        isValidClanSelfLeaveUpdate(clanId)
+        ||
+        isValidClanModoKick(clanId)
+      );
+
+      allow delete: if isEmailVerified() && (isClanOwner(clanId) || hasAdminPermission('users'));
+
+      match /wall/{postId} {
+        allow read: if isEmailVerified();
+        allow create: if isEmailVerified()
+          && request.resource.data.keys().hasOnly([
+            'authorId', 'authorName', 'authorHandle', 'authorPhoto',
+            'authorGrade', 'authorVerified', 'authorTeamMember',
+            'content', 'likes', 'createdAt'
+          ])
+          && request.resource.data.authorId == request.auth.uid
+          && request.resource.data.authorName is string
+          && request.resource.data.authorName.size() <= 80
+          && request.resource.data.authorHandle is string
+          && request.resource.data.authorHandle.size() <= 30
+          && (request.resource.data.authorPhoto == null
+            || (request.resource.data.authorPhoto is string
+              && request.resource.data.authorPhoto.size() <= 2000))
+          && request.resource.data.authorGrade is string
+          && request.resource.data.authorVerified is bool
+          && request.resource.data.authorTeamMember is bool
+          && isValidPostAuthorMetadata(request.resource.data)
+          && isValidPostMentions(request.resource.data, request.auth.uid)
+          && request.resource.data.content is string
+          && request.resource.data.content.size() > 0
+          && request.resource.data.content.size() <= 500
+          && request.resource.data.likes == []
+          && request.resource.data.createdAt == request.time
+          && isClanMember(clanId);
+        allow update: if isEmailVerified() && (
+          request.resource.data.diff(resource.data).affectedKeys().hasOnly(['content', 'likes'])
+          && (
+            (resource.data.authorId == request.auth.uid
+              && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['likes']))
+            || (isClanMember(clanId)
+              && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['likes'])
+              && (
+                (request.resource.data.likes.size() == resource.data.likes.size() + 1
+                  && request.resource.data.likes.hasAll(resource.data.likes)
+                  && request.resource.data.likes.hasAny([request.auth.uid]))
+                || (request.resource.data.likes.size() == resource.data.likes.size() - 1
+                  && resource.data.likes.hasAll(request.resource.data.likes)
+                  && resource.data.likes.hasAny([request.auth.uid])
+                  && !request.resource.data.likes.hasAny([request.auth.uid]))
+              ))
+          )
+        );
+        allow delete: if isEmailVerified() && (
+          resource.data.authorId == request.auth.uid || hasClanPermission(clanId, 'moderateWall')
+        );
+      }
+
+      match /chat/{msgId} {
+        allow read: if isEmailVerified() && isClanMember(clanId);
+        allow create: if isEmailVerified()
+          && request.resource.data.keys().hasOnly([
+            'authorId', 'authorName', 'authorHandle', 'authorPhoto',
+            'authorGrade', 'authorVerified', 'authorTeamMember', 'content', 'createdAt'
+          ])
+          && request.resource.data.authorId == request.auth.uid
+          && request.resource.data.authorName is string
+          && request.resource.data.authorName.size() <= 80
+          && request.resource.data.authorHandle is string
+          && request.resource.data.authorHandle.size() <= 30
+          && (request.resource.data.authorPhoto == null
+            || (request.resource.data.authorPhoto is string
+              && request.resource.data.authorPhoto.size() <= 2000))
+          && request.resource.data.authorGrade is string
+          && request.resource.data.authorVerified is bool
+          && request.resource.data.authorTeamMember is bool
+          && isValidPostAuthorMetadata(request.resource.data)
+          && isValidPostMentions(request.resource.data, request.auth.uid)
+          && request.resource.data.content is string
+          && request.resource.data.content.size() > 0
+          && request.resource.data.content.size() <= 500
+          && request.resource.data.createdAt == request.time
+          && isClanMember(clanId);
+        allow update: if false;
+        allow delete: if isEmailVerified() && hasClanPermission(clanId, 'moderateChat');
+      }
+    }
+
+    match /collaborations/{collaborationId} {
+      allow read: if isEmailVerified();
+      allow create: if hasAdminPermission('collaborations')
+        && request.resource.data.createdBy == request.auth.uid;
+      allow update: if hasAdminPermission('collaborations');
+      allow delete: if hasAdminPermission('collaborations');
+    }
+
+    match /grades/{gradeId} {
+      allow read: if isEmailVerified();
+      allow create, update: if hasAdminPermission('grades')
+        && request.resource.data.label is string
+        && request.resource.data.label.size() > 0
+        && request.resource.data.label.size() <= 32
+        && request.resource.data.icon.matches('^fa-[a-z0-9-]{2,30}$')
+        && request.resource.data.get('imageUrl', '') is string
+        && (
+          request.resource.data.get('imageUrl', '') == ''
+          || request.resource.data.get('imageUrl', '').matches('^https://res\\.cloudinary\\.com/dk8oyhnll/image/upload/.+$')
+        )
+        && request.resource.data.textColor.matches('^#[0-9a-fA-F]{6}$')
+        && request.resource.data.backgroundColor.matches('^#[0-9a-fA-F]{6}$')
+        && request.resource.data.borderColor.matches('^#[0-9a-fA-F]{6}$')
+        && request.resource.data.animation == 'none';
+      allow delete: if hasAdminPermission('grades');
+    }
+
+    match /verticalVideos/{videoId} {
+      allow read: if isEmailVerified() && (
+        resource.data.status == 'approved'
+        || resource.data.authorId == request.auth.uid
+        || hasAdminPermission('videos')
+        || hasAdminPermission('moderation')
+      );
+      allow create: if isEmailVerified()
+        && request.resource.data.keys().hasOnly([
+          'title', 'description', 'videoUrl', 'authorId', 'authorName',
+          'authorGrade', 'authorVerified', 'authorTeamMember',
+          'likes', 'views', 'commentCount', 'status', 'createdAt',
+          'videoType', 'scheduledAt'
+        ])
+        && request.resource.data.authorId == request.auth.uid
+        && request.resource.data.authorName is string
+        && request.resource.data.authorName.size() > 0
+        && request.resource.data.authorName.size() <= 80
+        && request.resource.data.authorGrade is string
+        && request.resource.data.authorVerified is bool
+        && request.resource.data.authorTeamMember is bool
+        && isValidPostAuthorMetadata(request.resource.data)
+        && isValidPostMentions(request.resource.data, request.auth.uid)
+        && request.resource.data.title is string
+        && request.resource.data.title.size() > 0
+        && request.resource.data.title.size() <= 100
+        && request.resource.data.description is string
+        && request.resource.data.description.size() <= 500
+        && request.resource.data.videoUrl is string
+        && request.resource.data.videoUrl.matches('https://.*')
+        && request.resource.data.videoUrl.size() <= 2000
+        && (!('videoType' in request.resource.data) || request.resource.data.videoType == 'short')
+        && (!('scheduledAt' in request.resource.data)
+          || request.resource.data.scheduledAt == null
+          || (request.resource.data.scheduledAt is timestamp
+            && request.resource.data.scheduledAt > request.time
+            && request.resource.data.scheduledAt <= request.time + duration.value(30, 'd')))
+        && request.resource.data.views == 0
+        && request.resource.data.likes.size() == 0
+        && request.resource.data.commentCount == 0
+        && request.resource.data.status == 'pending'
+        && request.resource.data.createdAt == request.time;
+      allow update: if isEmailVerified() && (
+        ((hasAdminPermission('videos') || hasAdminPermission('moderation'))
+          && request.resource.data.diff(resource.data).affectedKeys()
+            .hasOnly(['status', 'moderationReason', 'moderatedAt', 'moderatedBy']))
+        || (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['likes'])
+          && isValidLikeToggle())
+        || (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['views'])
+          && request.resource.data.views == resource.data.views + 1)
+        || (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['commentCount'])
+          && request.resource.data.commentCount == resource.data.commentCount + 1)
+      );
+      allow delete: if isEmailVerified()
+        && (resource.data.authorId == request.auth.uid
+          || hasAdminPermission('videos') || hasAdminPermission('reports'));
+
+      match /comments/{commentId} {
+        allow read: if isEmailVerified()
+          && exists(/databases/$(database)/documents/verticalVideos/$(videoId))
+          && (
+            get(/databases/$(database)/documents/verticalVideos/$(videoId)).data.status == 'approved'
+            || get(/databases/$(database)/documents/verticalVideos/$(videoId)).data.authorId == request.auth.uid
+            || hasAdminPermission('videos')
+            || hasAdminPermission('moderation')
+          );
+        allow create: if isEmailVerified()
+          && exists(/databases/$(database)/documents/verticalVideos/$(videoId))
+          && get(/databases/$(database)/documents/verticalVideos/$(videoId)).data.status == 'approved'
+          && request.resource.data.keys().hasOnly([
+            'authorId', 'authorName', 'authorGrade', 'authorVerified',
+            'authorTeamMember', 'text', 'createdAt'
+          ])
+          && request.resource.data.authorId == request.auth.uid
+          && request.resource.data.authorName is string
+          && request.resource.data.authorName.size() <= 80
+          && request.resource.data.authorGrade is string
+          && request.resource.data.authorGrade.size() <= 32
+          && request.resource.data.authorVerified is bool
+          && request.resource.data.authorTeamMember is bool
+          && isValidPostAuthorMetadata(request.resource.data)
+          && isValidPostMentions(request.resource.data, request.auth.uid)
+          && request.resource.data.text is string
+          && request.resource.data.text.size() > 0
+          && request.resource.data.text.size() <= 300
+          && request.resource.data.createdAt == request.time;
+        allow delete: if isEmailVerified()
+          && (resource.data.authorId == request.auth.uid || hasAdminPermission('videos'));
+      }
+    }
+
+    match /handles/{handleId} {
+      allow read: if true;
+      allow create: if isEmailVerified()
+        && request.resource.data.keys().hasOnly(['uid'])
+        && request.resource.data.uid == request.auth.uid
+        && handleId.matches('^[a-z0-9_.-]{3,30}$')
+        && existsAfter(/databases/$(database)/documents/users/$(request.auth.uid))
+        && getAfter(/databases/$(database)/documents/users/$(request.auth.uid)).data.handle == handleId;
+      allow delete: if hasAdminPermission('users')
+        || (isEmailVerified()
+          && resource.data.uid == request.auth.uid
+          && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.handle == handleId
+          && getAfter(/databases/$(database)/documents/users/$(request.auth.uid)).data.handle != handleId);
+      allow update: if false;
+    }
+
+    match /{path=**}/comments/{commentId} {
+      allow read: if isEmailVerified()
+        && resource.data.authorId == request.auth.uid;
+    }
+
+    match /reports/{reportId} {
+      allow read: if hasAdminPermission('reports');
+      allow create: if isEmailVerified()
+        && request.resource.data.keys().hasOnly([
+          'postId', 'videoId', 'authorName', 'reportedBy', 'reporterName',
+          'reason', 'status', 'createdAt'
+        ])
+        && request.resource.data.reportedBy == request.auth.uid
+        && request.resource.data.authorName is string
+        && request.resource.data.authorName.size() <= 80
+        && request.resource.data.reporterName is string
+        && request.resource.data.reporterName.size() > 0
+        && request.resource.data.reporterName.size() <= 80
+        && request.resource.data.reason is string
+        && request.resource.data.reason.size() >= 3
+        && request.resource.data.reason.size() <= 500
+        && request.resource.data.status == 'pending'
+        && request.resource.data.createdAt == request.time
+        && (
+          (request.resource.data.get('postId', null) is string
+            && !('videoId' in request.resource.data)
+            && exists(/databases/$(database)/documents/posts/$(request.resource.data.postId))
+            && canReadPost(get(/databases/$(database)/documents/posts/$(request.resource.data.postId)).data))
+          || (request.resource.data.get('videoId', null) is string
+            && !('postId' in request.resource.data)
+            && exists(/databases/$(database)/documents/verticalVideos/$(request.resource.data.videoId))
+            && get(/databases/$(database)/documents/verticalVideos/$(request.resource.data.videoId)).data.status == 'approved')
+        );
+      allow update: if hasAdminPermission('reports')
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status'])
+        && request.resource.data.status in ['dismissed', 'actioned'];
+      allow delete: if hasAdminPermission('reports');
+    }
+
+    match /audit_logs/{logId} {
+      allow read: if hasAdminPermission('audit');
+      allow create: if hasAdminPermission('audit');
+      allow update, delete: if hasAdminPermission('audit');
+    }
+
+    function groupPath(conversationId) {
+      return /databases/$(database)/documents/conversations/$(conversationId);
+    }
+
+    function isGroupAdmin(conversationId) {
+      return isEmailVerified()
+        && exists(groupPath(conversationId))
+        && request.auth.uid in get(groupPath(conversationId)).data.get('admins', []);
+    }
+
+    function isGroupCreator(conversationId) {
+      return isEmailVerified()
+        && exists(groupPath(conversationId))
+        && get(groupPath(conversationId)).data.get('type', '') == 'group'
+        && get(groupPath(conversationId)).data.get('createdBy', '') == request.auth.uid;
+    }
+
+    function canDeleteGroupArtifacts(conversationId) {
+      return isGroupCreator(conversationId)
+        && get(groupPath(conversationId)).data.get('deleting', false) == true;
+    }
+
+    function isValidGroupDeleteStart() {
+      let changed = request.resource.data.diff(resource.data).affectedKeys();
+      return isEmailVerified()
+        && resource.data.get('type', '') == 'group'
+        && resource.data.get('createdBy', '') == request.auth.uid
+        && resource.data.get('deleting', false) != true
+        && changed.hasOnly(['deleting', 'deletedAt'])
+        && request.resource.data.deleting == true
+        && request.resource.data.deletedAt == request.time;
+    }
+
+    function isValidGroupCreate() {
+      return isEmailVerified()
+        && request.resource.data.keys().hasOnly([
+          'type', 'name', 'photoURL', 'createdBy', 'createdAt', 'lastActivity',
+          'participants', 'admins', 'pendingMemberIds', 'invitedMemberIds'
+        ])
+        && request.resource.data.keys().hasAll([
+          'type', 'name', 'photoURL', 'createdBy', 'createdAt', 'lastActivity',
+          'participants', 'admins', 'pendingMemberIds', 'invitedMemberIds'
+        ])
+        && request.resource.data.type == 'group'
+        && request.resource.data.name is string
+        && request.resource.data.name.size() > 0
+        && request.resource.data.name.size() <= 60
+        && request.resource.data.photoURL is string
+        && request.resource.data.photoURL.size() <= 2000
+        && request.resource.data.createdBy == request.auth.uid
+        && request.resource.data.createdAt == request.time
+        && request.resource.data.lastActivity == request.time
+        && request.resource.data.participants == [request.auth.uid]
+        && request.resource.data.admins == [request.auth.uid]
+        && request.resource.data.pendingMemberIds is list
+        && request.resource.data.pendingMemberIds.size() <= 5
+        && request.resource.data.invitedMemberIds is list
+        && request.resource.data.invitedMemberIds == request.resource.data.pendingMemberIds;
+    }
+
+    function isValidDirectConversationCreate() {
+      return isEmailVerified()
+        && request.auth.uid in request.resource.data.participants
+        && request.resource.data.participants.size() == 2
+        && ((request.resource.data.participants[0] == request.auth.uid
+              && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.following.hasAny([request.resource.data.participants[1]])
+              && get(/databases/$(database)/documents/users/$(request.resource.data.participants[1])).data.following.hasAny([request.auth.uid]))
+            || (request.resource.data.participants[1] == request.auth.uid
+              && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.following.hasAny([request.resource.data.participants[0]])
+              && get(/databases/$(database)/documents/users/$(request.resource.data.participants[0])).data.following.hasAny([request.auth.uid])));
+    }
+
+    function isValidGroupMessageUpdate() {
+      let changed = request.resource.data.diff(resource.data).affectedKeys();
+      let message = request.resource.data.get('lastMessage', {});
+      return changed.hasOnly(['lastMessage', 'lastActivity'])
+        && request.resource.data.lastActivity == request.time
+        && message is map
+        && message.keys().hasOnly(['text', 'senderId', 'senderName', 'createdAt', 'messageId'])
+        && message.keys().hasAll(['text', 'senderId', 'createdAt'])
+        && message.senderId == request.auth.uid
+        && message.createdAt == request.time
+        && message.text is string
+        && message.text.size() <= 500
+        && (!('messageId' in message)
+          || (message.messageId is string && message.messageId.size() > 0 && message.messageId.size() <= 100))
+        && (('senderName' in message
+              && message.senderName is string
+              && message.senderName.size() > 0
+              && message.senderName.size() <= 80)
+            || !('senderName' in message));
+    }
+
+    function isValidGroupInvitationWrite(inviteeId, conversationId) {
+      let group = getAfter(groupPath(conversationId)).data;
+      let inviterUser = /databases/$(database)/documents/users/$(request.auth.uid);
+      let inviteeUser = /databases/$(database)/documents/users/$(inviteeId);
+      return isEmailVerified()
+        && request.auth.uid == request.resource.data.inviterId
+        && request.resource.data.inviteeId == inviteeId
+        && request.resource.data.conversationId == conversationId
+        && request.resource.data.status == 'pending'
+        && request.resource.data.keys().hasOnly([
+          'conversationId', 'groupName', 'groupPhotoURL', 'inviterId',
+          'inviterName', 'inviteeId', 'status', 'createdAt'
+        ])
+        && request.resource.data.groupName is string
+        && request.resource.data.groupName.size() > 0
+        && request.resource.data.groupName.size() <= 60
+        && request.resource.data.groupPhotoURL is string
+        && request.resource.data.groupPhotoURL.size() <= 2000
+        && request.resource.data.inviterName is string
+        && request.resource.data.inviterName.size() <= 80
+        && request.resource.data.createdAt == request.time
+        && group.type == 'group'
+        && group.get('deleting', false) != true
+        && request.auth.uid in group.admins
+        && request.auth.uid in group.participants
+        && inviteeId in group.pendingMemberIds
+        && !(inviteeId in group.participants)
+        && get(inviterUser).data.following.hasAny([inviteeId])
+        && get(inviteeUser).data.following.hasAny([request.auth.uid]);
+    }
+
+    function isValidGroupInvitationResponse(inviteeId, conversationId) {
+      let group = getAfter(groupPath(conversationId)).data;
+      return isEmailVerified()
+        && request.auth.uid == inviteeId
+        && group.get('deleting', false) != true
+        && resource.data.status == 'pending'
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'respondedAt'])
+        && request.resource.data.status in ['accepted', 'declined']
+        && request.resource.data.respondedAt == request.time
+        && !(inviteeId in group.pendingMemberIds)
+        && (request.resource.data.status != 'accepted' || inviteeId in group.participants)
+        && (request.resource.data.status != 'declined' || !(inviteeId in group.participants));
+    }
+
+    function isValidGroupInvitationCancel(inviteeId, conversationId) {
+      let group = getAfter(groupPath(conversationId)).data;
+      return isGroupAdmin(conversationId)
+        && group.get('deleting', false) != true
+        && resource.data.status == 'pending'
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'respondedAt'])
+        && request.resource.data.status == 'cancelled'
+        && request.resource.data.respondedAt == request.time
+        && !(inviteeId in group.pendingMemberIds);
+    }
+
+    match /conversations/{convId} {
+      allow get: if isEmailVerified()
+        && request.auth.uid in resource.data.participants
+        && (resource.data.get('deleting', false) != true
+          || resource.data.get('createdBy', '') == request.auth.uid);
+      allow list: if isEmailVerified() && request.auth.uid in resource.data.participants;
+      allow create: if request.resource.data.get('type', 'direct') == 'group'
+        ? isValidGroupCreate()
+        : isValidDirectConversationCreate();
+      allow update: if isEmailVerified() && (
+        isValidGroupDeleteStart()
+        || (
+          request.auth.uid in resource.data.participants
+          && resource.data.get('deleting', false) != true
+          && (resource.data.get('type', 'direct') != 'group' || (
+          isValidGroupMessageUpdate()
+          || (
+            request.auth.uid in resource.data.admins
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name', 'photoURL', 'lastActivity'])
+            && request.resource.data.name is string
+            && request.resource.data.name.size() > 0
+            && request.resource.data.name.size() <= 60
+            && request.resource.data.photoURL is string
+            && request.resource.data.photoURL.size() <= 2000
+            && request.resource.data.lastActivity == request.time
+          )
+          || (
+            request.auth.uid in resource.data.admins
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['pendingMemberIds', 'invitedMemberIds', 'lastActivity'])
+            && request.resource.data.participants == resource.data.participants
+            && request.resource.data.admins == resource.data.admins
+            && request.resource.data.pendingMemberIds is list
+            && request.resource.data.invitedMemberIds is list
+            && request.resource.data.invitedMemberIds.hasAll(resource.data.get('invitedMemberIds', []))
+            && request.resource.data.invitedMemberIds.hasAll(request.resource.data.pendingMemberIds)
+            && request.resource.data.pendingMemberIds.size() <= 50
+            && request.resource.data.participants.size() + request.resource.data.pendingMemberIds.size() <= 50
+            && request.resource.data.pendingMemberIds.hasAll(resource.data.pendingMemberIds)
+            && request.resource.data.pendingMemberIds.size() > resource.data.pendingMemberIds.size()
+            && request.resource.data.lastActivity == request.time
+          )
+          || (
+            request.auth.uid in resource.data.admins
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['pendingMemberIds', 'lastActivity'])
+            && request.resource.data.participants == resource.data.participants
+            && request.resource.data.admins == resource.data.admins
+            && resource.data.pendingMemberIds.hasAll(request.resource.data.pendingMemberIds)
+            && resource.data.pendingMemberIds.size() == request.resource.data.pendingMemberIds.size() + 1
+            && request.resource.data.lastActivity == request.time
+          )
+          || (
+            request.auth.uid in resource.data.admins
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['admins', 'lastActivity'])
+            && request.resource.data.participants == resource.data.participants
+            && request.resource.data.admins is list
+            && request.resource.data.admins.hasOnly(request.resource.data.participants)
+            && request.resource.data.admins.hasAny([resource.data.createdBy])
+            && request.resource.data.lastActivity == request.time
+          )
+          || (
+            request.auth.uid in resource.data.admins
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['participants', 'admins', 'lastActivity'])
+            && request.resource.data.participants is list
+            && request.resource.data.participants.size() == resource.data.participants.size() - 1
+            && resource.data.participants.hasAll(request.resource.data.participants)
+            && resource.data.createdBy in request.resource.data.participants
+            && request.resource.data.admins.hasOnly(request.resource.data.participants)
+            && request.resource.data.admins.hasAny([resource.data.createdBy])
+            && request.resource.data.lastActivity == request.time
+          )
+          || (
+            request.auth.uid != resource.data.createdBy
+            && request.auth.uid in resource.data.participants
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['participants', 'admins', 'lastActivity'])
+            && request.resource.data.participants is list
+            && request.resource.data.participants.size() == resource.data.participants.size() - 1
+            && resource.data.participants.hasAll(request.resource.data.participants)
+            && !(request.auth.uid in request.resource.data.participants)
+            && resource.data.admins.removeAll([request.auth.uid]) == request.resource.data.admins
+            && request.resource.data.admins.hasOnly(request.resource.data.participants)
+            && request.resource.data.admins.hasAny([resource.data.createdBy])
+            && request.resource.data.lastActivity == request.time
+          )
+          || (
+            request.auth.uid in resource.data.pendingMemberIds
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['participants', 'pendingMemberIds', 'lastActivity'])
+            && request.resource.data.pendingMemberIds is list
+            && !(request.auth.uid in request.resource.data.pendingMemberIds)
+            && resource.data.pendingMemberIds.size() == request.resource.data.pendingMemberIds.size() + 1
+            && resource.data.pendingMemberIds.hasAll(request.resource.data.pendingMemberIds)
+            && request.resource.data.admins == resource.data.admins
+            && request.resource.data.lastActivity == request.time
+            && getAfter(/databases/$(database)/documents/users/$(request.auth.uid)/groupInvitations/$(convId)).data.status
+              == (request.auth.uid in request.resource.data.participants ? 'accepted' : 'declined')
+            && (request.auth.uid in request.resource.data.participants
+              ? request.resource.data.participants.size() == resource.data.participants.size() + 1
+                && request.resource.data.participants.hasAll(resource.data.participants)
+              : request.resource.data.participants == resource.data.participants)
+          )
+        ))));
+      allow delete: if isEmailVerified()
+        && resource.data.get('type', '') == 'group'
+        && resource.data.get('createdBy', '') == request.auth.uid
+        && resource.data.get('deleting', false) == true;
+
+      match /messages/{msgId} {
+        allow get: if isEmailVerified() &&
+          get(/databases/$(database)/documents/conversations/$(convId)).data.participants.hasAny([request.auth.uid])
+          && (get(/databases/$(database)/documents/conversations/$(convId)).data.get('deleting', false) != true
+            || get(/databases/$(database)/documents/conversations/$(convId)).data.get('createdBy', '') == request.auth.uid);
+        allow list: if isEmailVerified() &&
+          get(/databases/$(database)/documents/conversations/$(convId)).data.participants.hasAny([request.auth.uid])
+          && (get(/databases/$(database)/documents/conversations/$(convId)).data.get('deleting', false) != true
+            || get(/databases/$(database)/documents/conversations/$(convId)).data.get('createdBy', '') == request.auth.uid);
+        allow create: if isEmailVerified()
+          && get(/databases/$(database)/documents/conversations/$(convId)).data.participants.hasAny([request.auth.uid])
+          && get(/databases/$(database)/documents/conversations/$(convId)).data.get('deleting', false) != true
+          && request.resource.data.senderId == request.auth.uid
+          && request.resource.data.read == false
+          && request.resource.data.createdAt == request.time
+          && request.resource.data.keys().hasOnly(['text', 'senderId', 'senderName', 'createdAt', 'read', 'imageURL', 'audioURL', 'mediaType'])
+          && request.resource.data.keys().hasAll(['senderId', 'createdAt', 'read'])
+          && (get(/databases/$(database)/documents/conversations/$(convId)).data.get('type', 'direct') != 'group'
+            || (request.resource.data.senderName is string
+              && request.resource.data.senderName.size() > 0
+              && request.resource.data.senderName.size() <= 80))
+          && (get(/databases/$(database)/documents/conversations/$(convId)).data.get('type', 'direct') == 'group'
+            || !('senderName' in request.resource.data))
+          && (!('text' in request.resource.data)
+            || (request.resource.data.text is string && request.resource.data.text.size() <= 500))
+          && (!('imageURL' in request.resource.data)
+            || (request.resource.data.imageURL is string && request.resource.data.imageURL.size() <= 2000))
+          && (!('audioURL' in request.resource.data)
+            || (request.resource.data.audioURL is string
+              && request.resource.data.audioURL.size() <= 2000
+              && request.resource.data.audioURL.matches('https://.*')))
+          && (!('mediaType' in request.resource.data)
+            || (request.resource.data.mediaType == 'gif'
+              && ('imageURL' in request.resource.data)
+              && request.resource.data.imageURL is string
+              && request.resource.data.imageURL.size() > 0))
+          && (('text' in request.resource.data && request.resource.data.text.size() > 0)
+            || ('imageURL' in request.resource.data && request.resource.data.imageURL.size() > 0)
+            || ('audioURL' in request.resource.data && request.resource.data.audioURL.size() > 0));
+        allow update: if isEmailVerified()
+          && get(/databases/$(database)/documents/conversations/$(convId)).data.participants.hasAny([request.auth.uid])
+          && get(/databases/$(database)/documents/conversations/$(convId)).data.get('type', 'direct') != 'group'
+          && resource.data.senderId != request.auth.uid
+          && resource.data.read == false
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['read'])
+          && request.resource.data.read == true;
+        allow delete: if canDeleteGroupArtifacts(convId)
+          || (isEmailVerified()
+            && get(/databases/$(database)/documents/conversations/$(convId)).data.participants.hasAny([request.auth.uid])
+            && get(/databases/$(database)/documents/conversations/$(convId)).data.get('deleting', false) != true
+            && resource.data.get('senderId', '') == request.auth.uid);
+      }
+    }
+
+    match /{path=**}/groupInvitations/{invitationId} {
+      allow get, list: if isGroupCreator(resource.data.conversationId);
+      allow delete: if canDeleteGroupArtifacts(resource.data.conversationId);
+    }
+
+    match /liveRooms/{roomId} {
+      allow read: if isEmailVerified();
+      allow create: if isEmailVerified() && isValidLiveRoomCreate();
+      allow update: if isEmailVerified() && (
+        isValidLiveHostEndUpdate(roomId)
+        || isValidLivePeakUpdate()
+        || isValidLivePresenceUpdate(roomId)
+        || isValidLiveReactionUpdate(roomId)
+        || isValidLiveSupportCountUpdate(roomId)
+      );
+      allow delete: if isEmailVerified() && resource.data.hostId == request.auth.uid;
+
+      match /participants/{participantId} {
+        allow read: if isEmailVerified();
+        allow create: if isEmailVerified() && isValidLiveParticipantCreate(roomId, participantId);
+        allow update: if isEmailVerified() && (
+          isValidLiveParticipantSelfUpdate(roomId, participantId)
+          || isValidLiveParticipantHostUpdate(roomId)
+        );
+        allow delete: if false;
+
+        match /viewerCandidates/{candidateId} {
+          allow read: if isEmailVerified() && participantId == request.auth.uid;
+          allow create: if isEmailVerified() && participantId == request.auth.uid
+            && isValidIceCandidate();
+          allow update, delete: if false;
+        }
+        match /hostCandidates/{candidateId} {
+          allow read: if isEmailVerified();
+          allow create: if isEmailVerified()
+            && get(/databases/$(database)/documents/liveRooms/$(roomId)).data.hostId == request.auth.uid
+            && isValidIceCandidate();
+          allow update, delete: if false;
+        }
+      }
+
+      match /chat/{messageId} {
+        allow read: if isEmailVerified();
+        allow create: if isEmailVerified()
+          && request.resource.data.keys().hasOnly([
+            'authorId', 'authorName', 'authorGrade', 'authorVerified',
+            'authorTeamMember', 'text', 'createdAt'
+          ])
+          && request.resource.data.authorId == request.auth.uid
+          && request.resource.data.authorName is string
+          && request.resource.data.authorName.size() > 0
+          && request.resource.data.authorName.size() <= 80
+          && request.resource.data.authorGrade is string
+          && request.resource.data.authorVerified is bool
+          && request.resource.data.authorTeamMember is bool
+          && isValidPostAuthorMetadata(request.resource.data)
+          && isValidPostMentions(request.resource.data, request.auth.uid)
+          && request.resource.data.text is string
+          && request.resource.data.text.size() > 0
+          && request.resource.data.text.size() <= 300
+          && request.resource.data.createdAt == request.time;
+        allow update, delete: if false;
+      }
+
+      match /reactions/{reactionId} {
+        allow read: if isEmailVerified();
+        allow create: if isEmailVerified()
+          && request.resource.data.keys().hasOnly(['uid', 'emoji', 'createdAt'])
+          && request.resource.data.uid == request.auth.uid
+          && request.resource.data.emoji in ['⚡', '❤️', '🔥', '👏', '🎉']
+          && request.resource.data.createdAt == request.time
+          && exists(/databases/$(database)/documents/liveRooms/$(roomId)/participants/$(request.auth.uid))
+          && get(/databases/$(database)/documents/liveRooms/$(roomId)/participants/$(request.auth.uid)).data.active == true
+          && getAfter(/databases/$(database)/documents/liveRooms/$(roomId)/participants/$(request.auth.uid)).data.lastReactionAt == request.time
+          && getAfter(/databases/$(database)/documents/liveRooms/$(roomId)).data.lastReactionId == reactionId
+          && getAfter(/databases/$(database)/documents/liveRooms/$(roomId)).data.get('reactionCount', 0)
+            == get(/databases/$(database)/documents/liveRooms/$(roomId)).data.get('reactionCount', 0) + 1;
+        allow update, delete: if false;
+      }
+
+      match /rewards/{rewardId} {
+        allow read: if isEmailVerified();
+        allow create: if isEmailVerified()
+          && rewardId == request.auth.uid
+          && request.resource.data.keys().hasOnly(['uid', 'type', 'amount', 'createdAt'])
+          && request.resource.data.uid == request.auth.uid
+          && request.resource.data.amount == 1
+          && request.resource.data.type == 'viewer_support'
+          && request.resource.data.createdAt == request.time
+          && !exists(/databases/$(database)/documents/liveRooms/$(roomId)/rewards/$(rewardId))
+          && get(/databases/$(database)/documents/liveRooms/$(roomId)).data.status == 'live'
+          && get(/databases/$(database)/documents/liveRooms/$(roomId)).data.hostId != request.auth.uid
+          && request.auth.uid in get(/databases/$(database)/documents/liveRooms/$(roomId)).data.participantIds
+          && exists(/databases/$(database)/documents/liveRooms/$(roomId)/participants/$(request.auth.uid))
+          && get(/databases/$(database)/documents/liveRooms/$(roomId)/participants/$(request.auth.uid)).data.active == true
+          && existsAfter(/databases/$(database)/documents/liveRooms/$(roomId))
+          && getAfter(/databases/$(database)/documents/liveRooms/$(roomId)).data.get('rewardCount', 0)
+            == get(/databases/$(database)/documents/liveRooms/$(roomId)).data.get('rewardCount', 0) + 1
+          && getAfter(/databases/$(database)/documents/liveRooms/$(roomId)).data.lastActivity == request.time;
+      }
+    }
+  }
+}

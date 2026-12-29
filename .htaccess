@@ -1,0 +1,31 @@
+RewriteEngine On
+RewriteBase /
+DirectoryIndex index.html
+
+# Keep local credentials, exports and diagnostic files out of the web root.
+<FilesMatch "(?i)^(?:\.env(?:\..*)?|\.htaccess|serviceAccount[^/]*\.json|discord-config\.php|firebase-debug\.log|firestore-debug\.log|.*_export\.json|.*\.(?:pem|key|p12|pfx|sql|sqlite3?|db|dump|bak|zip))$">
+    Require all denied
+</FilesMatch>
+
+# Redirect the previous domain and www host to the canonical domain.
+RewriteCond %{HTTPS} !=on [OR]
+RewriteCond %{HTTP_HOST} !^app-zap\.fr$ [NC]
+RewriteRule ^ https://app-zap.fr%{REQUEST_URI} [R=301,L,NE]
+
+# Keep the legacy PHP endpoint available on Apache hosting.
+RewriteRule ^api/publish-update/?$ /api/publish-update.php [L]
+
+# Custom error pages
+ErrorDocument 400 /400.html
+ErrorDocument 401 /401.html
+ErrorDocument 403 /403.html
+ErrorDocument 404 /404.html
+ErrorDocument 500 /500.html
+ErrorDocument 503 /503.html
+
+# Serve existing files/directories directly
+RewriteCond %{REQUEST_FILENAME} !-f
+RewriteCond %{REQUEST_FILENAME} !-d
+
+# Rewrite everything else to index.html (SPA support)
+RewriteRule ^(.*)$ index.html [L]

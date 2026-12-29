@@ -1,0 +1,14 @@
+[
+  {
+    "relation": [
+      "delegate_permission/common.handle_all_urls"
+    ],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "com.zap.app",
+      "sha256_cert_fingerprints": [
+        "44:5C:2C:08:5C:FF:77:14:D9:CD:60:03:5D:BA:F8:0C:F7:51:E4:98:8C:9B:6C:8B:4A:D2:C2:2E:A0:97:AF:2E"
+      ]
+    }
+  }
+]

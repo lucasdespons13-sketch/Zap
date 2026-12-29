@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="theme-color" content="#0A0A0A">
+  <title>500 — Erreur serveur | ZAP</title>
+  <link rel="icon" type="image/png" href="/logo1.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Syne:wght@700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/css/errors.css?v=1.0.1">
+  <script src="/js/errors.js" defer></script>
+</head>
+<body>
+  <main class="error-card error-500">
+    <a class="brand" href="/" aria-label="ZAP, accueil">ZAP<span>.</span></a>
+    <div class="error-art" aria-hidden="true">
+      <svg viewBox="0 0 64 64" fill="none">
+        <path class="bolt" d="M36 7 15 36h15l-3 21 22-31H34l2-19Z" fill="currentColor" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>
+        <path class="spark" d="m10 15 4 4m-7 7 5-1m40-9-4 5m8 7-6-1" stroke="currentColor" stroke-width="3" stroke-linecap="round"/>
+        <circle class="spark" cx="52" cy="48" r="2" fill="currentColor"/>
+        <circle class="spark" cx="13" cy="48" r="2" fill="currentColor"/>
+      </svg>
+    </div>
+    <p class="error-code">500</p>
+    <h1>Le serveur a pris une décharge.</h1>
+    <p class="description">Un incident interne nous empêche de répondre pour le moment. Réessaie dans un instant.</p>
+    <div class="actions">
+      <button class="action action-primary" type="button" data-error-retry>Réessayer <span aria-hidden="true">↻</span></button>
+      <a class="action" href="/">Accueil ZAP</a>
+    </div>
+    <p class="error-note">Aucune information technique sensible n’est affichée ici.</p>
+  </main>
+</body>
+</html>

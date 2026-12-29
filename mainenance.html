@@ -1,0 +1,267 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="theme-color" content="#0a0a0a">
+  <title>Maintenance en cours — ZAP</title>
+  <meta name="description" content="ZAP est temporairement en maintenance pendant des vérifications de sécurité.">
+  <link rel="icon" type="image/png" href="logo1.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Syne:wght@700;800&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      color-scheme: dark;
+      font-family: "Space Grotesk", "Segoe UI", Arial, sans-serif;
+      background: #0a0a0a;
+      color: #f2f2f2;
+      font-synthesis: none;
+      text-rendering: optimizeLegibility;
+      -webkit-font-smoothing: antialiased;
+      --yellow: #ffe000;
+      --muted: #a5a5a5;
+      --line: rgba(255, 255, 255, .1);
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      min-width: 320px;
+      min-height: 100vh;
+      min-height: 100svh;
+      margin: 0;
+      display: grid;
+      place-items: center;
+      padding: 28px 18px;
+      background:
+        radial-gradient(ellipse at 50% 0%, rgba(255, 224, 0, .09), transparent 48%),
+        #0a0a0a;
+    }
+
+    main {
+      width: min(100%, 600px);
+      padding: clamp(28px, 7vw, 56px);
+      border: 1px solid var(--line);
+      border-radius: 24px;
+      background: rgba(17, 17, 17, .94);
+      box-shadow: 0 24px 90px rgba(0, 0, 0, .4);
+      text-align: center;
+    }
+
+    .logo {
+      margin: 0 0 34px;
+      color: var(--yellow);
+      font-size: 2rem;
+      font-weight: 900;
+      letter-spacing: -.09em;
+    }
+
+    .status {
+      display: inline-flex;
+      align-items: center;
+      gap: 9px;
+      margin-bottom: 20px;
+      padding: 8px 12px;
+      border: 1px solid rgba(255, 224, 0, .24);
+      border-radius: 999px;
+      background: rgba(255, 224, 0, .07);
+      color: var(--yellow);
+      font-size: .78rem;
+      font-weight: 700;
+      letter-spacing: .08em;
+      text-transform: uppercase;
+    }
+
+    .status::before {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--yellow);
+      content: "";
+    }
+
+    h1 {
+      margin: 0;
+      font-family: "Syne", "Space Grotesk", sans-serif;
+      font-size: clamp(2rem, 7vw, 3.3rem);
+      line-height: 1.08;
+      letter-spacing: -.055em;
+    }
+
+    .intro {
+      max-width: 430px;
+      margin: 18px auto 30px;
+      color: var(--muted);
+      font-size: 1rem;
+      line-height: 1.7;
+    }
+
+    .notice {
+      padding: 18px 20px;
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      background: rgba(255, 255, 255, .025);
+      text-align: left;
+    }
+
+    .notice h2 {
+      margin: 0 0 8px;
+      font-size: .95rem;
+    }
+
+    .notice p {
+      margin: 0;
+      color: var(--muted);
+      font-size: .9rem;
+      line-height: 1.65;
+    }
+
+    .access-link {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      margin-top: 22px;
+      padding: 13px 20px;
+      border: 0;
+      border-radius: 12px;
+      background: var(--yellow);
+      color: #111;
+      font: inherit;
+      font-weight: 800;
+      text-decoration: none;
+      transition: transform .18s ease, background .18s ease;
+    }
+
+    .access-link:hover {
+      transform: translateY(-2px);
+      background: #fff06a;
+    }
+
+    .access-description {
+      margin: 10px 0 0;
+      color: var(--muted);
+      font-size: .82rem;
+      line-height: 1.5;
+    }
+
+    .countdown {
+      margin-top: 24px;
+      padding: 18px;
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      background: rgba(255, 255, 255, .025);
+    }
+
+    .countdown-label {
+      margin: 0 0 12px;
+      color: var(--muted);
+      font-size: .82rem;
+    }
+
+    .countdown-values {
+      display: flex;
+      justify-content: center;
+      gap: clamp(10px, 4vw, 24px);
+    }
+
+    .countdown-unit {
+      display: flex;
+      min-width: 54px;
+      flex-direction: column;
+      gap: 3px;
+    }
+
+    .countdown-number {
+      color: var(--yellow);
+      font-size: clamp(1.5rem, 6vw, 2rem);
+      font-variant-numeric: tabular-nums;
+      font-weight: 800;
+    }
+
+    .countdown-unit-label {
+      color: var(--muted);
+      font-size: .68rem;
+      text-transform: uppercase;
+    }
+
+    .countdown-finished {
+      margin: 0;
+      color: var(--muted);
+      font-size: .9rem;
+      line-height: 1.6;
+    }
+
+    footer {
+      margin-top: 26px;
+      color: #737373;
+      font-size: .8rem;
+      line-height: 1.6;
+    }
+
+    @media (prefers-reduced-motion: no-preference) {
+      main { animation: appear .45s ease-out both; }
+      @keyframes appear {
+        from { opacity: 0; transform: translateY(10px); }
+        to { opacity: 1; transform: translateY(0); }
+      }
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <div class="logo" aria-label="ZAP">ZAP<span aria-hidden="true">.</span></div>
+    <div class="status">Maintenance en cours</div>
+    <h1>Zap est en maintenance.</h1>
+    <p class="intro">
+      À la suite de la découverte d’un un bug concernant les éclairs,
+            l’accès au site est temporairement suspendu pendant nos corrections.
+    </p>
+  
+    
+    <section class="countdown" aria-labelledby="countdown-title">
+      <p class="countdown-label" id="countdown-title">Fin estimée : 01 décembre 2026 à 18 h, heure de Paris</p>
+      <div class="countdown-values" id="countdown-values" role="timer" aria-live="off">
+        <div class="countdown-unit"><span class="countdown-number" data-countdown-days>--</span><span class="countdown-unit-label">Jours</span></div>
+        <div class="countdown-unit"><span class="countdown-number" data-countdown-hours>--</span><span class="countdown-unit-label">Heures</span></div>
+        <div class="countdown-unit"><span class="countdown-number" data-countdown-minutes>--</span><span class="countdown-unit-label">Minutes</span></div>
+        <div class="countdown-unit"><span class="countdown-number" data-countdown-seconds>--</span><span class="countdown-unit-label">Secondes</span></div>
+      </div>
+      <p class="countdown-finished" id="countdown-finished" hidden>L’heure de fin estimée est passée ; la maintenance peut se poursuivre au-delà de cette heure.</p>
+    </section>
+    <footer>Merci de votre patience.</footer>
+  </main>
+  <script>
+    const maintenanceEnd = new Date('2026-12-16T18:00:00+01:00').getTime();
+    const countdownValues = document.getElementById('countdown-values');
+    const countdownFinished = document.getElementById('countdown-finished');
+    const countdownParts = {
+      days: document.querySelector('[data-countdown-days]'),
+      hours: document.querySelector('[data-countdown-hours]'),
+      minutes: document.querySelector('[data-countdown-minutes]'),
+      seconds: document.querySelector('[data-countdown-seconds]')
+    };
+
+    function updateMaintenanceCountdown() {
+      const remaining = maintenanceEnd - Date.now();
+      if (remaining <= 0) {
+        countdownValues.hidden = true;
+        countdownFinished.hidden = false;
+        window.clearInterval(countdownInterval);
+        return;
+      }
+
+      const totalSeconds = Math.floor(remaining / 1000);
+      countdownParts.days.textContent = Math.floor(totalSeconds / 86400);
+      countdownParts.hours.textContent = String(Math.floor(totalSeconds % 86400 / 3600)).padStart(2, '0');
+      countdownParts.minutes.textContent = String(Math.floor(totalSeconds % 3600 / 60)).padStart(2, '0');
+      countdownParts.seconds.textContent = String(totalSeconds % 60).padStart(2, '0');
+    }
+
+    const countdownInterval = window.setInterval(updateMaintenanceCountdown, 1000);
+    updateMaintenanceCountdown();
+  </script>
+</body>
+</html>
