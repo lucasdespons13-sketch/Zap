@@ -44,8 +44,8 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Syne:wght@700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
-<link rel="stylesheet" href="css/style.css?v=1.1.87">
-<link rel="stylesheet" href="css/mobile.css?v=1.0.19">
+<link rel="stylesheet" href="css/style.css?v=1.1.88">
+<link rel="stylesheet" href="css/mobile.css?v=1.0.20">
 <script type="application/ld+json">
 {
   "@context": "https://schema.org",
@@ -461,7 +461,7 @@
             <button type="button" class="games-category-action" onclick="openMiniGame('2048')">Jouer <i class="fas fa-arrow-right"></i></button>
           </article>
         </div>
-        <div class="arcade-daily"><i class="fas fa-gift"></i> Récompenses partagées : <strong id="arcade-daily-earned">0 / 30 éclairs</strong> aujourd’hui.</div>
+        <div class="arcade-daily"><i class="fas fa-gift"></i> Récompenses de jeu temporairement suspendues.</div>
       </section>
 
       <section class="arcade-panel" id="rush-panel" style="display:none">
@@ -471,9 +471,9 @@
         <div class="game-subtitle">Clique les éclairs avant qu'ils disparaissent et bats ton meilleur score.</div>
         <div class="game-stats-row">
           <div class="game-stat-card"><div class="gsn" id="gs-best">0</div><div class="gsl">Meilleur score</div></div>
-          <div class="game-stat-card"><div class="gsn" id="gs-daily">0</div><div class="gsl">Éclairs gagnés aujourd'hui</div></div>
+          <div class="game-stat-card"><div class="gsn" id="gs-daily">—</div><div class="gsl">Récompenses de jeu</div></div>
         </div>
-        <div class="daily-label" id="daily-label-txt">0 / 30 <i class="fas fa-bolt"></i></div>
+        <div class="daily-label" id="daily-label-txt">Récompenses temporairement suspendues</div>
         <div class="daily-limit-bar"><div class="daily-limit-fill" id="daily-fill" style="width:0%"></div></div>
         <button class="btn-play" id="btn-play" type="button" onclick="startGame()"><i class="fas fa-bolt"></i> JOUER</button>
         <div class="how-to-play">
@@ -705,7 +705,6 @@
       <nav class="plus-grid" aria-label="Pages et services ZAP">
         <button class="plus-card" type="button" onclick="showJeu()"><span class="plus-card-icon"><i class="fas fa-gamepad"></i></span><span class="plus-card-copy"><strong>Jeux</strong></span></button>
         <button class="plus-card" type="button" onclick="showNotifications()"><span class="plus-card-icon"><i class="fas fa-bell"></i></span><span class="plus-card-copy"><strong>Notifications</strong></span><span class="notification-count-badge" id="notification-mobile-count" hidden></span></button>
-        <button class="plus-card" type="button" onclick="toggleIaChat()"><span class="plus-card-icon"><i class="fas fa-wand-magic-sparkles"></i></span><span class="plus-card-copy"><strong>IA ZAP</strong></span></button>
         <button class="plus-card" type="button" onclick="showVideos()"><span class="plus-card-icon"><i class="fas fa-film"></i></span><span class="plus-card-copy"><strong>Vidéos</strong></span></button>
         <button class="plus-card" type="button" onclick="showLive()"><span class="plus-card-icon"><i class="fas fa-tower-broadcast"></i></span><span class="plus-card-copy"><strong>Live</strong></span></button>
         <button class="plus-card" type="button" onclick="showSucces()"><span class="plus-card-icon"><i class="fas fa-trophy"></i></span><span class="plus-card-copy"><strong>Succès</strong></span></button>
@@ -1152,12 +1151,6 @@
 <div id="lightbox"><img id="lightbox-img" src="" alt=""/><video id="lightbox-video" style="display:none;max-width:90vw;max-height:90vh;border-radius:10px" controls autoplay></video></div>
 
 <div id="toast-stack"></div>
-<section id="ia-floating-chat" aria-label="Chat IA ZAP">
-  <div class="ia-floating-head"><strong><i class="fas fa-wand-magic-sparkles"></i> IA ZAP</strong><button type="button" onclick="toggleIaChat()" aria-label="Fermer le chat IA"><i class="fas fa-xmark"></i></button></div>
-  <div class="ia-floating-log" id="ia-floating-logs" aria-live="polite"><div class="ia-floating-empty">Pose-moi une question.</div></div>
-  <form class="ia-floating-form" onsubmit="send(event, 'ia-floating-msg', 'ia-floating-logs')"><input id="ia-floating-msg" type="text" maxlength="1000" placeholder="Écrire à l'IA..." autocomplete="off" aria-label="Message à l'IA"><button type="submit" aria-label="Envoyer"><i class="fas fa-paper-plane"></i></button></form>
-</section>
-<button id="ia-floating-btn" type="button" onclick="toggleIaChat()" title="Ouvrir l'IA ZAP" aria-label="Ouvrir l'IA ZAP"><i class="fas fa-wand-magic-sparkles"></i></button>
 <button id="toast-history-btn" type="button" onclick="showNotifications()" title="Notifications" aria-label="Ouvrir les notifications"><i class="fas fa-bell"></i><span class="notification-count-badge" id="notification-fab-count" hidden></span></button>
 <div id="toast-history-panel">
   <div class="toast-history-header">
@@ -1432,7 +1425,7 @@
 <script src="https://www.gstatic.com/firebasejs/10.13.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.13.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.13.2/firebase-firestore-compat.js"></script>
-<script src="js/config.js?v=1.3.21"></script>
+<script src="js/config.js?v=1.3.22"></script>
 <script src="js/site-analytics.js?v=1.0.2"></script>
 <script>
 if ('serviceWorker' in navigator) {
@@ -1450,17 +1443,17 @@ if ('serviceWorker' in navigator) {
 <script src="js/compose.js?v=1.1.4"></script>
 <script src="js/circles.js?v=1.0.1"></script>
 <script src="js/feed.js?v=1.1.14"></script>
-<script src="js/profile.js?v=1.2.12"></script>
+<script src="js/profile.js?v=1.2.13"></script>
 <script src="js/search.js?v=1.1.5"></script>
 <script src="js/stories.js?v=1.0.2"></script>
 <script src="js/settings.js?v=1.0.11"></script>
 <script src="js/notifications.js?v=1.0.7"></script>
-<script src="js/auth.js?v=1.1.25"></script>
+<script src="js/auth.js?v=1.1.26"></script>
 <script src="js/app.js"></script>
 <script src="js/admin.js?v=1.3.9"></script>
 <script src="js/clans.js?v=1.0.2"></script>
-<script src="js/game.js?v=1.1.2"></script>
-<script src="js/shop.js?v=1.1.6"></script>
+<script src="js/game.js?v=1.1.3"></script>
+<script src="js/shop.js?v=1.1.7"></script>
 <script src="js/afk.js?v=1.0.1"></script>
 <script src="js/collab.js"></script>
 <script src="js/ads.js?v=1.0.4"></script>
@@ -1469,8 +1462,6 @@ if ('serviceWorker' in navigator) {
 <script src="js/videos.js?v=1.1.11"></script>
 <script src="js/messages.js?v=1.0.11"></script>
 <script src="js/live.js?v=1.0.8"></script>
-<script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
-<script src="js/ia.js"></script>
 <script src="js/view.js?v=1.1.6"></script>
 <script src="js/tuto.js?v=1.0.2"></script>
 <script src="js/routes.js?v=1.2.6"></script>

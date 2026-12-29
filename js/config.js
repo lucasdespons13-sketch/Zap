@@ -105,6 +105,16 @@ function isTrustedGradeImageUrl(url) {
     && url.startsWith(`https://res.cloudinary.com/${CLOUDINARY_CLOUD_NAME}/image/upload/`);
 }
 
+function safeProfileImageUrl(value) {
+  if (typeof value !== 'string' || value.length > 2000) return '';
+  try {
+    const url = new URL(value);
+    return url.protocol === 'https:' ? url.href : '';
+  } catch {
+    return '';
+  }
+}
+
 function customGradeIconHTML(grade) {
   if (isTrustedGradeImageUrl(grade.imageUrl)) {
     return `<img class="grade-badge-image" src="${escH(grade.imageUrl)}" alt="" draggable="false">`;
@@ -167,12 +177,12 @@ const ACHIEVEMENTS = {
   following_25: { label:'Bien entouré', desc:'Suivre 25 personnes', icon:'<i class="fas fa-users"></i>', eclairs:45 },
   following_50: { label:'Grand réseau', desc:'Suivre 50 personnes', icon:'<i class="fas fa-network-wired"></i>', eclairs:90 },
   vip_achat: { label:'Goût du luxe', desc:'Acheter le grade VIP une fois', icon:'<i class="fas fa-sparkles"></i>', eclairs:15 },
-  premier_jeu: { label:'Game On !', desc:'Jouer pour la première fois', icon:'<i class="fas fa-gamepad"></i>', eclairs:10 },
-  pro_jeu: { label:'ZAP Rush Pro', desc:'Scorer 20+ points en une partie', icon:'<i class="fas fa-trophy"></i>', eclairs:25 },
-  games_x10: { label:'Habitué du game', desc:'Jouer 10 parties', icon:'<i class="fas fa-dice"></i>', eclairs:30 },
-  games_x50: { label:'Accro au challenge', desc:'Jouer 50 parties', icon:'<i class="fas fa-gamepad"></i>', eclairs:100 },
-  score_x50: { label:'Réflexes éclair', desc:'Scorer 50 points en une partie', icon:'<i class="fas fa-bolt"></i>', eclairs:60 },
-  score_x100: { label:'Intouchable', desc:'Scorer 100 points en une partie', icon:'<i class="fas fa-medal"></i>', eclairs:150 },
+  premier_jeu: { label:'Game On !', desc:'Jouer pour la première fois', icon:'<i class="fas fa-gamepad"></i>', eclairs:10, rewardDisabled:true },
+  pro_jeu: { label:'ZAP Rush Pro', desc:'Scorer 20+ points en une partie', icon:'<i class="fas fa-trophy"></i>', eclairs:25, rewardDisabled:true },
+  games_x10: { label:'Habitué du game', desc:'Jouer 10 parties', icon:'<i class="fas fa-dice"></i>', eclairs:30, rewardDisabled:true },
+  games_x50: { label:'Accro au challenge', desc:'Jouer 50 parties', icon:'<i class="fas fa-gamepad"></i>', eclairs:100, rewardDisabled:true },
+  score_x50: { label:'Réflexes éclair', desc:'Scorer 50 points en une partie', icon:'<i class="fas fa-bolt"></i>', eclairs:60, rewardDisabled:true },
+  score_x100: { label:'Intouchable', desc:'Scorer 100 points en une partie', icon:'<i class="fas fa-medal"></i>', eclairs:150, rewardDisabled:true },
   profile_ready: { label:'Carte de visite', desc:'Ajouter une bio et une photo de profil', icon:'<i class="fas fa-id-card"></i>', eclairs:25 },
   referral_1: { label:'Passe le zap', desc:'Inviter une personne sur ZAP', icon:'<i class="fas fa-share-nodes"></i>', eclairs:30 },
   referral_5: { label:'Ambassadeur ZAP', desc:'Inviter 5 personnes sur ZAP', icon:'<i class="fas fa-bullhorn"></i>', eclairs:100 },
@@ -195,8 +205,6 @@ const SHOP_ITEMS = [
 
 // JEU
 const GAME_DURATION  = 30;
-const DAILY_CAP      = 30;
-const ECLAIRS_RATIO  = 0.5;
 const BOLT_ICONS     = ['<i class="fas fa-bolt"></i>','<i class="fas fa-bolt"></i>','<i class="fas fa-bolt"></i>','<i class="fas fa-bolt"></i>','<i class="fas fa-cloud-bolt"></i>','<i class="fas fa-burst"></i>'];
 
 // HELPERS

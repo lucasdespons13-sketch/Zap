@@ -20,24 +20,12 @@ let ticTacToeState = { board: Array(9).fill(''), finished: false, rewardSent: fa
 let state2048 = { board: [], score: 0, finished: false, rewardSent: false };
 let currentMiniGame = '';
 
-function getArcadeResetDate(user) {
-  const reset = user?.lastGameReset;
-  if (reset && typeof reset.toDate === 'function') return reset.toDate().toISOString().slice(0, 10);
-  if (reset instanceof Date) return reset.toISOString().slice(0, 10);
-  return typeof reset === 'string' ? reset : '';
-}
-
-function getArcadeDailyCap(user = window.currentUserData || {}) {
-  return hasActiveVip(user) ? DAILY_CAP * 2 : DAILY_CAP;
-}
-
 window.showJeu = async () => {
   hideAllViews();
   document.getElementById('jeu-view').style.display = 'block';
   setNavActive('nav-games');
   resetArcadePage();
   await loadMyData();
-  updateArcadeDaily();
 };
 
 function resetArcadePage() {
@@ -47,15 +35,6 @@ function resetArcadePage() {
     document.getElementById(id).style.display = 'none';
   });
   currentMiniGame = '';
-}
-
-function updateArcadeDaily() {
-  const user = window.currentUserData || {};
-  const today = new Date().toISOString().slice(0, 10);
-  const daily = getArcadeResetDate(user) === today ? (user.dailyGameEclairs || 0) : 0;
-  const dailyCap = getArcadeDailyCap(user);
-  const label = document.getElementById('arcade-daily-earned');
-  if (label) label.textContent = `${daily} / ${dailyCap} éclairs`;
 }
 
 window.openMiniGame = game => {
@@ -126,33 +105,17 @@ function showLobby() {
 
 function refreshLobbyStats() {
   const u     = window.currentUserData || {};
-  const today = new Date().toISOString().slice(0,10);
-  const sameDay = getArcadeResetDate(u) === today;
-  const daily   = sameDay ? (u.dailyGameEclairs||0) : 0;
   const best    = u.bestScore || 0;
-  const dailyCap = getArcadeDailyCap(u);
-  const pct     = Math.min(100, daily / dailyCap * 100);
   document.getElementById('gs-best').textContent   = best;
-  document.getElementById('gs-daily').textContent  = daily;
-  document.getElementById('daily-label-txt').innerHTML = daily + ' / ' + dailyCap + " <i class='fas fa-bolt'></i>";
-  document.getElementById('daily-fill').style.width = pct + '%';
-  updateArcadeDaily();
+  document.getElementById('gs-daily').textContent  = 'Suspendues';
+  document.getElementById('daily-label-txt').textContent = 'Récompenses temporairement suspendues';
+  document.getElementById('daily-fill').style.width = '0%';
   const playBtn = document.getElementById('btn-play');
-  if (daily >= dailyCap) {
-    playBtn.disabled    = true;
-    playBtn.innerHTML = '<i class="fas fa-ban"></i> Limite atteinte — reviens demain !';
-  } else {
-    playBtn.disabled    = false;
-    playBtn.innerHTML = '<i class="fas fa-bolt"></i> JOUER';
-  }
+  playBtn.disabled = false;
+  playBtn.innerHTML = '<i class="fas fa-bolt"></i> JOUER';
 }
 
 window.startGame = () => {
-  const u     = window.currentUserData || {};
-  const today = new Date().toISOString().slice(0,10);
-  const sameDay = getArcadeResetDate(u) === today;
-  const daily   = sameDay ? (u.dailyGameEclairs||0) : 0;
-  if (daily >= getArcadeDailyCap(u)) { showToast('Limite journalière atteinte !'); return; }
   currentMiniGame = 'rush';
   cancelArcadeTimeouts();
 
@@ -327,112 +290,16 @@ async function endGame() {
   gameState.bolts = [];
 
   const score = gameState.score;
-  const u     = window.currentUserData || {};
-  const today = new Date().toISOString().slice(0,10);
-  const sameDay    = getArcadeResetDate(u) === today;
-  const dailyUsed  = sameDay ? (u.dailyGameEclairs||0) : 0;
-  const dailyCap   = getArcadeDailyCap(u);
-  const remaining  = Math.max(0, dailyCap - dailyUsed);
-  const rawEclairs = Math.floor(score * ECLAIRS_RATIO);
-  const earned     = Math.min(rawEclairs, remaining);
-
-  const awarded = await awardArcadeScore(score, earned, sameDay, today, Math.max(score, u.bestScore || 0));
-  const saved = awarded !== null;
-
-  if (score > 0) await unlockAchievement('premier_jeu');
-  if (score >= 20) await unlockAchievement('pro_jeu');
-  if (score >= 50) await unlockAchievement('score_x50');
-  if (score >= 100) await unlockAchievement('score_x100');
-  await checkGameAchievements();
 
   document.getElementById('game-arena-wrap').style.display = 'none';
   const resEl = document.getElementById('game-results');
   resEl.style.display = 'flex';
   resEl.style.flexDirection = 'column';
   document.getElementById('res-score').textContent = score;
-  document.getElementById('res-eclairs').innerHTML = '+' + (awarded?.earned || 0) + " <i class='fas fa-bolt'></i>";
+  document.getElementById('res-eclairs').textContent = 'Récompenses suspendues';
   document.getElementById('res-title').innerHTML = score >= 30 ? 'Incroyable ! <i class="fas fa-fire"></i>' : score >= 15 ? 'Bien jou\u00e9 ! <i class="fas fa-bolt"></i>' : 'Partie termin\u00e9e !';
   document.getElementById('res-icon').innerHTML = score >= 30 ? '<i class="fas fa-fire"></i>' : score >= 15 ? '<i class="fas fa-bolt"></i>' : '<i class="fas fa-gamepad"></i>';
-  const capped = awarded !== null && awarded.earned < rawEclairs;
-  document.getElementById('res-sub').innerHTML = !saved
-    ? 'Impossible d’enregistrer la partie. Réessaie dans un instant.'
-    : capped
-    ? 'Limite journali\u00e8re atteinte (' + awarded.dailyCap + ' <i class="fas fa-bolt"></i>/jour).'
-    : 'Best combo : ' + gameState.maxCombo + ' | Reviens demain pour plus d\'<i class="fas fa-bolt"></i>clairs !';
-}
-
-async function awardArcadeScore(score, earned, _sameDay, today, bestScore) {
-  let awarded;
-  try {
-    if (!Number.isSafeInteger(score) || score < 0
-      || !Number.isSafeInteger(earned) || earned < 0
-      || (bestScore !== undefined && (!Number.isSafeInteger(bestScore) || bestScore < 0))
-      || !/^\d{4}-\d{2}-\d{2}$/.test(today)) {
-      throw new Error('Score ou récompense invalide.');
-    }
-
-    const userRef = db.collection('users').doc(window.currentUser.uid);
-    awarded = await db.runTransaction(async transaction => {
-      const userSnap = await transaction.get(userRef);
-      if (!userSnap.exists) throw new Error('Profil utilisateur introuvable.');
-
-      const user = userSnap.data();
-      const balance = user.eclairs ?? 0;
-      const dailyUsed = getArcadeResetDate(user) === today ? (user.dailyGameEclairs ?? 0) : 0;
-      const plays = user.gamePlays ?? 0;
-      const currentBest = user.bestScore ?? 0;
-      if (![balance, dailyUsed, plays, currentBest].every(Number.isSafeInteger)
-        || balance < 0 || dailyUsed < 0 || plays < 0 || currentBest < 0) {
-        throw new Error('Données de récompense invalides.');
-      }
-
-      const dailyCap = getArcadeDailyCap(user);
-      const granted = Math.min(
-        earned,
-        Math.floor(score * ECLAIRS_RATIO),
-        Math.max(0, dailyCap - dailyUsed)
-      );
-      const nextBalance = balance + granted;
-      const nextDaily = dailyUsed + granted;
-      if (!Number.isSafeInteger(nextBalance) || !Number.isSafeInteger(plays + 1)) {
-        throw new Error('Solde ou nombre de parties trop élevé.');
-      }
-      const updates = {
-        gamePlays: plays + 1,
-        dailyGameEclairs: nextDaily,
-        lastGameReset: fv.serverTimestamp(),
-        lastGameRewardAt: fv.serverTimestamp(),
-        eclairs: nextBalance
-      };
-      if (bestScore !== undefined) updates.bestScore = Math.max(score, currentBest, bestScore);
-      transaction.update(userRef, updates);
-      return {
-        earned: granted,
-        balance: nextBalance,
-        dailyGameEclairs: nextDaily,
-        gamePlays: plays + 1,
-        bestScore: updates.bestScore ?? currentBest,
-        dailyCap
-      };
-    });
-  } catch (error) {
-    console.error('Arcade reward could not be saved:', error);
-    showToast('Impossible d’enregistrer la récompense de la partie.');
-    return null;
-  }
-
-  window.currentUserData = {
-    ...(window.currentUserData || {}),
-    eclairs: awarded.balance,
-    dailyGameEclairs: awarded.dailyGameEclairs,
-    gamePlays: awarded.gamePlays,
-    bestScore: awarded.bestScore,
-    lastGameReset: new Date(),
-    lastGameRewardAt: new Date()
-  };
-  updateEclairsUI();
-  updateArcadeDaily();
-  return awarded;
+  document.getElementById('res-sub').textContent = 'Les récompenses de jeu sont temporairement suspendues.';
 }
 
 function renderMemoryCards() {
@@ -589,15 +456,8 @@ function beginReactionRound() {
   }, 1200 + Math.random() * 1600);
 }
 
-async function finishMiniGame(game, score, detail) {
+async function finishMiniGame(game, _score, detail) {
   cancelArcadeTimeouts();
-  const user = window.currentUserData || {};
-  const today = new Date().toISOString().slice(0, 10);
-  const sameDay = getArcadeResetDate(user) === today;
-  const dailyUsed = sameDay ? (user.dailyGameEclairs || 0) : 0;
-  const rawEclairs = Math.floor(score * ECLAIRS_RATIO);
-  const earned = Math.min(rawEclairs, Math.max(0, getArcadeDailyCap(user) - dailyUsed));
-  const awarded = await awardArcadeScore(score, earned, sameDay, today);
   const summary = document.getElementById(
     game === 'memory' ? 'memory-message'
       : game === 'reaction' ? 'reaction-message-summary'
@@ -606,29 +466,13 @@ async function finishMiniGame(game, score, detail) {
       : '2048-message'
   );
   if (currentMiniGame === game) {
-    summary.textContent = awarded !== null
-      ? `${detail} · +${awarded.earned} éclairs${awarded.earned < rawEclairs ? ' · Limite quotidienne atteinte.' : ''}`
-      : `${detail} · Impossible d’enregistrer la partie.`;
+    summary.textContent = `${detail} · Récompenses en éclairs temporairement suspendues.`;
     if (game === 'memory') document.getElementById('memory-restart').disabled = false;
-  }
-  if (awarded !== null) {
-    if (score > 0) await unlockAchievement('premier_jeu');
-    if (score >= 20) await unlockAchievement('pro_jeu');
-    await checkGameAchievements();
   }
 }
 
 window.restartGame = () => {
   document.getElementById('game-results').style.display = 'none';
-  const u     = window.currentUserData || {};
-  const today = new Date().toISOString().slice(0,10);
-  const sameDay  = getArcadeResetDate(u) === today;
-  const daily    = sameDay ? (u.dailyGameEclairs||0) : 0;
-  if (daily >= getArcadeDailyCap(u)) {
-    showToast('Limite journali\u00e8re atteinte !');
-    showJeu();
-    return;
-  }
   startGame();
 };
 

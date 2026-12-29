@@ -586,12 +586,6 @@ service cloud.firestore {
         'following_25': 45,
         'following_50': 90,
         'vip_achat': 15,
-        'premier_jeu': 10,
-        'pro_jeu': 25,
-        'games_x10': 30,
-        'games_x50': 100,
-        'score_x50': 60,
-        'score_x100': 150,
         'profile_ready': 25,
         'referral_1': 30,
         'referral_5': 100,
@@ -664,42 +658,6 @@ service cloud.firestore {
         && newAchievements.get(achievementId, false) == true
         && request.resource.data.get('eclairs', 0)
           == resource.data.get('eclairs', 0) + reward;
-    }
-
-    function isValidArcadeRewardUpdate() {
-      let changed = request.resource.data.diff(resource.data).affectedKeys();
-      let oldReset = resource.data.get('lastGameReset', null);
-      let sameDay = oldReset is timestamp && oldReset.date() == request.time.date();
-      let previousDaily = sameDay ? resource.data.get('dailyGameEclairs', 0) : 0;
-      let previousRewardAt = resource.data.get('lastGameRewardAt', null);
-      let vipExpiry = resource.data.get('vipExpiry', null);
-      let vipActive = vipExpiry is timestamp
-        ? vipExpiry > request.time
-        : vipExpiry == null && resource.data.get('grade', 'zappeur') == 'vip';
-      let dailyCap = vipActive ? 60 : 30;
-      let reward = request.resource.data.get('eclairs', 0) - resource.data.get('eclairs', 0);
-      return changed.hasOnly([
-          'eclairs', 'dailyGameEclairs', 'lastGameReset', 'lastGameRewardAt',
-          'gamePlays', 'bestScore'
-        ])
-        && changed.hasAll(['lastGameReset', 'lastGameRewardAt', 'gamePlays'])
-        && request.resource.data.lastGameReset == request.time
-        && request.resource.data.lastGameRewardAt == request.time
-        && (!(previousRewardAt is timestamp)
-          || request.time - previousRewardAt >= duration.value(10, 's'))
-        && request.resource.data.eclairs is int
-        && resource.data.get('eclairs', 0) is int
-        && reward >= 0
-        && request.resource.data.dailyGameEclairs is int
-        && previousDaily is int
-        && request.resource.data.dailyGameEclairs == previousDaily + reward
-        && request.resource.data.dailyGameEclairs <= dailyCap
-        && request.resource.data.gamePlays is int
-        && request.resource.data.gamePlays == resource.data.get('gamePlays', 0) + 1
-        && (!changed.hasAny(['bestScore'])
-          || (request.resource.data.bestScore is int
-            && request.resource.data.bestScore >= resource.data.get('bestScore', 0)
-            && request.resource.data.bestScore <= 1000000));
     }
 
     function isValidPollRewardUpdate(userId) {
@@ -1564,8 +1522,6 @@ service cloud.firestore {
           && isValidLiveViewerRewardUpdate(userId))
         || (changed.hasAny(['lastLiveHostRoom'])
           && isValidLiveHostRewardUpdate(userId))
-        || (changed.hasAny(['lastGameReset', 'lastGameRewardAt', 'gamePlays'])
-          && isValidArcadeRewardUpdate())
         || (changed.hasAny(['achievements'])
           && isValidAchievementRewardUpdate())
         || (changed.hasAny(['ownedThemes'])

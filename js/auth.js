@@ -183,11 +183,21 @@ function updateSidebar() {
   const handle = u.handle || window.currentUser.email?.split('@')[0] || 'user';
   document.getElementById('sidebar-name').textContent   = name;
   document.getElementById('sidebar-handle').textContent = '@'+handle;
-  const photo = u.photoURL || window.currentUser.photoURL;
-  ['sidebar-avatar','compose-avatar'].forEach(id => {
-    const el = document.getElementById(id);
-    el.innerHTML = photo ? `<img src="${photo}"/>` : name.split(' ').map(n=>n[0]).join('').slice(0,2).toUpperCase();
-  });
+  const photo = safeProfileImageUrl(u.photoURL) || safeProfileImageUrl(window.currentUser.photoURL);
+  const initials = name.split(' ').map(n => n[0]).join('').slice(0, 2).toUpperCase();
+  ['sidebar-avatar', 'compose-avatar'].forEach(id => {
+    const el = document.getElementById(id);
+    if (!el) return;
+    el.replaceChildren();
+    if (photo) {
+      const img = document.createElement('img');
+      img.src = photo;
+      img.alt = '';
+      el.appendChild(img);
+    } else {
+      el.textContent = initials;
+    }
+  });
 }
 
 // ══════════════════ AUTH ══════════════════

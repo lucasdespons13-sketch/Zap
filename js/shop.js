@@ -96,15 +96,6 @@ async function checkProfileAchievements() {
   if ((u.referrals || 0) >= 5) await unlockAchievement('referral_5');
 }
 
-async function checkGameAchievements() {
-  const u = window.currentUserData || {};
-  if ((u.gamePlays || 0) >= 10) await unlockAchievement('games_x10');
-  if ((u.gamePlays || 0) >= 50) await unlockAchievement('games_x50');
-  if ((u.bestScore || 0) >= 20) await unlockAchievement('pro_jeu');
-  if ((u.bestScore || 0) >= 50) await unlockAchievement('score_x50');
-  if ((u.bestScore || 0) >= 100) await unlockAchievement('score_x100');
-}
-
 // ════════════════════ PAGE SUCCÈS ════════════════════
 window.showSucces = async () => {
   hideAllViews();
@@ -114,7 +105,7 @@ window.showSucces = async () => {
   updateEclairsUI();
   await Promise.allSettled([
     checkFollowerAchievements(), checkPostAchievements(), checkLikeAchievements(),
-    checkCommentAchievements(), checkContentAchievements(), checkProfileAchievements(), checkGameAchievements()
+    checkCommentAchievements(), checkContentAchievements(), checkProfileAchievements()
   ]);
   renderAchievements();
 };
@@ -143,7 +134,7 @@ function renderAchievements() {
           ${done?'<span class="ach-check"><svg viewBox="0 0 10 10"><polyline points="2,5 4.5,7.5 8,3"/></svg></span>':''}
         </div>
         <div class="ach-desc">${escH(a.desc)}</div>
-        <div class="ach-reward"><span><i class="fas fa-bolt"></i></span> +${a.eclairs} éclairs</div>
+        <div class="ach-reward"><span><i class="fas fa-bolt"></i></span> ${a.rewardDisabled ? 'Récompense suspendue' : `+${a.eclairs} éclairs`}</div>
       </div>`;
     grid.appendChild(card);
   });

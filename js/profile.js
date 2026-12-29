@@ -160,7 +160,7 @@ window.showProfile = async (uid) => {
     updateMetaTags(
       d.displayName || 'Utilisateur',
       (d.bio || 'Membre de ZAP') + ' · ' + (d.followers||[]).length + ' abonnés',
-      d.photoURL || 'https://app-zap.fr/logo1.png'
+      safeProfileImageUrl(d.photoURL) || 'https://app-zap.fr/logo1.png'
     );
   } catch(e) { showToast('Erreur chargement profil.'); }
 };
@@ -195,7 +195,8 @@ function renderProfileCard(d, uid) {
   const isMe = uid === window.currentUser?.uid;
   const isFollowing = (window.currentUserData?.following || []).includes(uid);
   const ini = (d.displayName||'U').split(' ').map(n=>n[0]).join('').slice(0,2).toUpperCase();
-  const av = d.photoURL ? `<img src="${d.photoURL}" alt="Photo de ${escH(d.handle||'user')}" style="width:100%;height:100%;object-fit:cover;border-radius:50%"/>` : ini;
+  const photoURL = safeProfileImageUrl(d.photoURL);
+  const av = photoURL ? `<img src="${escH(photoURL)}" alt="Photo de ${escH(d.handle||'user')}" style="width:100%;height:100%;object-fit:cover;border-radius:50%"/>` : ini;
   const displayedGrade = effectiveGrade(d);
   const gBadge = d.teamMember ? '' : gradeBadge(displayedGrade);
   viewingProfileHasVip = hasActiveVip(d);
@@ -304,15 +305,15 @@ function renderProfileCard(d, uid) {
 
   const profileBanner = document.getElementById('pv-banner');
   const bannerImage = document.getElementById('pv-banner-image');
-  bannerImage.alt = d.bannerURL ? `Bannière de ${d.displayName || 'ce membre'}` : '';
-  bannerImage.hidden = !d.bannerURL;
-  profileBanner.classList.toggle('has-custom-banner', Boolean(d.bannerURL));
+  const bannerURL = safeProfileImageUrl(d.bannerURL);
+  bannerImage.alt = bannerURL ? `Bannière de ${d.displayName || 'ce membre'}` : '';
+  bannerImage.hidden = !bannerURL;
+  profileBanner.classList.toggle('has-custom-banner', Boolean(bannerURL));
   bannerImage.onerror = () => {
-    console.error('Profile banner image failed to load:', d.bannerURL);
     bannerImage.hidden = true;
     profileBanner.classList.remove('has-custom-banner');
   };
-  if (d.bannerURL) bannerImage.src = d.bannerURL;
+  if (bannerURL) bannerImage.src = bannerURL;
   else bannerImage.removeAttribute('src');
   document.getElementById('avatar-upload-input').style.display = 'none';
 
@@ -420,7 +421,8 @@ async function showFollowsPopup(uid, type) {
 
   const rows = list.filter(Boolean).map(u => {
     const ini = (u.displayName||'U').split(' ').map(n=>n[0]).join('').slice(0,2).toUpperCase();
-    const av = u.photoURL ? `<img src="${u.photoURL}" style="width:100%;height:100%;object-fit:cover;border-radius:50%"/>` : ini;
+    const photoURL = safeProfileImageUrl(u.photoURL);
+    const av = photoURL ? `<img src="${escH(photoURL)}" alt="" style="width:100%;height:100%;object-fit:cover;border-radius:50%"/>` : ini;
     return `<div class="search-user-card" onclick="showProfile('${u.id}')">
       <div class="avatar" style="width:36px;height:36px;font-size:.8rem;flex-shrink:0">${av}</div>
       <div><div style="font-weight:600;font-size:.9rem">${escH(u.displayName)}${identityBadgesHTML(u)}${u.clanId && u.clanTag ? window.clanBadgeHTML(u.clanId, u.clanTag, u.clanColor) : ''}</div>
@@ -550,13 +552,21 @@ window.showEditView = () => {
     document.getElementById('esl-url' + (i + 1)).value = s.url || '';
   }
   // Avatar preview
-  const photo=u.photoURL||window.currentUser.photoURL;
+  const photo=safeProfileImageUrl(u.photoURL)||safeProfileImageUrl(window.currentUser.photoURL);
   const avP=document.getElementById('edit-avatar-prev');
-  avP.innerHTML=photo?`<img src="${photo}" alt="Avatar" style="width:100%;height:100%;object-fit:cover;border-radius:50%"/>`:
-    (u.displayName||'U').split(' ').map(n=>n[0]).join('').slice(0,2).toUpperCase();
+  if (photo) {
+    const img = document.createElement('img');
+    img.src = photo;
+    img.alt = 'Avatar';
+    Object.assign(img.style, { width: '100%', height: '100%', objectFit: 'cover', borderRadius: '50%' });
+    avP.replaceChildren(img);
+  } else {
+    avP.textContent = (u.displayName||'U').split(' ').map(n=>n[0]).join('').slice(0,2).toUpperCase();
+  }
   // Banner preview
   const banP=document.getElementById('edit-banner-preview');
-  if(u.bannerURL){banP.style.backgroundImage=`url(${u.bannerURL})`;banP.style.backgroundSize='cover';
+  const bannerURL = safeProfileImageUrl(u.bannerURL);
+  if(bannerURL){banP.style.backgroundImage=`url("${bannerURL}")`;banP.style.backgroundSize='cover';
     document.getElementById('edit-banner-label').style.opacity='.5';}
   else{banP.style.backgroundImage='';document.getElementById('edit-banner-label').style.opacity='1';}
   modalAvatarFile=null; modalBannerFile=null;

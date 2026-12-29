@@ -23,8 +23,8 @@ img,video,canvas,svg{max-width:100%}
   #app-screen .format-toolbar,.profile-tabs,.clan-tabs,.search-filters{max-width:100%;overscroll-behavior-x:contain}
   .modal-overlay{align-items:flex-end;padding:0 0 env(safe-area-inset-bottom)}
   .modal-box{box-sizing:border-box;width:min(100%,620px);max-width:100%;max-height:calc(100dvh - 12px - env(safe-area-inset-top));margin:0 auto;overflow-y:auto;border-radius:20px 20px 0 0}
-  #toast-stack,#toast-history-panel,#toast-history-btn,#ia-floating-btn,#ia-floating-chat,#ach-toast{z-index:130}
-  #toast-history-btn,#ia-floating-btn{display:none!important}
+  #toast-stack,#toast-history-panel,#toast-history-btn,#ach-toast{z-index:130}
+  #toast-history-btn{display:none!important}
   #app-screen input,#app-screen select,#app-screen textarea,#auth-screen input,#mfa-screen input{font-size:16px}
   #app-screen .app-layout > #messages-view{
     box-sizing:border-box;
