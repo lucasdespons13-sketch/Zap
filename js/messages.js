@@ -18,6 +18,176 @@ let messageImagePreviewURL = null;
 let messageImageIsGif = false;
 let voiceRecordingGeneration = 0;
 let activeReply = null;
+let activeMessagePopover = null;
+
+const MESSAGE_REACTIONS = ['👍', '❤️', '😂', '😮', '😢', '🙏', '🎉', '🔥', '🥰', '🤔', '👏', '💯'];
+const QUICK_MESSAGE_REACTIONS = MESSAGE_REACTIONS.slice(0, 6);
+
+function closeMessageActionMenu() {
+  activeMessagePopover?.remove();
+  activeMessagePopover = null;
+}
+
+document.addEventListener('pointerdown', event => {
+  if (activeMessagePopover && !activeMessagePopover.contains(event.target)) {
+    closeMessageActionMenu();
+  }
+});
+document.addEventListener('keydown', event => {
+  if (event.key === 'Escape') closeMessageActionMenu();
+});
+document.addEventListener('scroll', closeMessageActionMenu, true);
+window.addEventListener('resize', closeMessageActionMenu);
+
+function createMessageMenuItem(label, iconClass, action) {
+  const button = document.createElement('button');
+  button.type = 'button';
+  button.className = 'msg-action-item';
+  button.setAttribute('role', 'menuitem');
+  const icon = document.createElement('i');
+  icon.className = iconClass;
+  const text = document.createElement('span');
+  text.textContent = label;
+  button.append(icon, text);
+  button.addEventListener('click', () => {
+    closeMessageActionMenu();
+    action();
+  });
+  return button;
+}
+
+function appendMessageReactionButtons(bar, messageId, reactions, uid, isExpanded = false) {
+  bar.replaceChildren();
+  bar.classList.toggle('is-expanded', isExpanded);
+  if (isExpanded) {
+    const back = document.createElement('button');
+    back.type = 'button';
+    back.className = 'msg-reaction-option msg-reaction-back';
+    back.setAttribute('aria-label', 'Retour aux réactions rapides');
+    back.innerHTML = '<i class="fas fa-arrow-left"></i>';
+    back.addEventListener('click', () => appendMessageReactionButtons(
+      bar, messageId, reactions, uid, false
+    ));
+    bar.appendChild(back);
+  }
+  (isExpanded ? MESSAGE_REACTIONS : QUICK_MESSAGE_REACTIONS).forEach(emoji => {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'msg-reaction-option';
+    button.textContent = emoji;
+    button.title = `Réagir avec ${emoji}`;
+    button.setAttribute('aria-label', `Réagir avec ${emoji}`);
+    if (reactions?.[uid] === emoji) button.classList.add('is-selected');
+    button.addEventListener('click', () => {
+      closeMessageActionMenu();
+      window.toggleMessageReaction(messageId, emoji);
+    });
+    bar.appendChild(button);
+  });
+  if (!isExpanded) {
+    const more = document.createElement('button');
+    more.type = 'button';
+    more.className = 'msg-reaction-option msg-reaction-more';
+    more.setAttribute('aria-label', 'Plus de réactions');
+    more.innerHTML = '<i class="fas fa-plus"></i>';
+    more.addEventListener('click', () => appendMessageReactionButtons(
+      bar, messageId, reactions, uid, true
+    ));
+    bar.appendChild(more);
+  }
+}
+
+function showMessageActionMenu(messageId, message, isGroup, x, y) {
+  closeMessageActionMenu();
+  const uid = window.currentUser?.uid;
+  if (!uid) return;
+  const popover = document.createElement('div');
+  popover.className = 'msg-action-popover';
+  popover.setAttribute('role', 'presentation');
+  const reactions = message.reactions && typeof message.reactions === 'object'
+    && !Array.isArray(message.reactions) ? message.reactions : {};
+  const reactionBar = document.createElement('div');
+  reactionBar.className = 'msg-reaction-bar';
+  reactionBar.setAttribute('role', 'toolbar');
+  reactionBar.setAttribute('aria-label', 'Réagir au message');
+  appendMessageReactionButtons(reactionBar, messageId, reactions, uid);
+  popover.appendChild(reactionBar);
+
+  const menu = document.createElement('div');
+  menu.className = 'msg-action-menu';
+  menu.setAttribute('role', 'menu');
+  menu.appendChild(createMessageMenuItem('Répondre', 'fas fa-reply', () => {
+    window.replyToMessage(messageId, message, isGroup);
+  }));
+  if (typeof message.text === 'string' && message.text.trim()) {
+    menu.appendChild(createMessageMenuItem('Copier le texte', 'far fa-copy', async () => {
+      try {
+        if (!navigator.clipboard?.writeText) throw new Error('Presse-papiers indisponible.');
+        await navigator.clipboard.writeText(message.text);
+        showToast('Message copié.');
+      } catch (error) {
+        console.error('Message copy error:', error);
+        showToast('Impossible de copier ce message.');
+      }
+    }));
+  }
+  if (message.imageURL && isSafeMessageMediaURL(message.imageURL)) {
+    menu.appendChild(createMessageMenuItem('Afficher l’image', 'far fa-image', () => {
+      window.openLightbox(message.imageURL);
+    }));
+  }
+  if (message.senderId === uid) {
+    const divider = document.createElement('div');
+    divider.className = 'msg-action-divider';
+    divider.setAttribute('role', 'separator');
+    menu.appendChild(divider);
+    menu.appendChild(createMessageMenuItem('Supprimer le message', 'far fa-trash-can', () => {
+      window.deleteMessage(messageId);
+    }));
+  }
+  popover.appendChild(menu);
+  document.body.appendChild(popover);
+  activeMessagePopover = popover;
+
+  const bounds = popover.getBoundingClientRect();
+  const left = Math.max(8, Math.min(x - bounds.width / 2, window.innerWidth - bounds.width - 8));
+  let top = y + 8;
+  if (top + bounds.height > window.innerHeight - 8) top = y - bounds.height - 8;
+  top = Math.max(8, Math.min(top, window.innerHeight - bounds.height - 8));
+  popover.style.left = `${left}px`;
+  popover.style.top = `${top}px`;
+}
+
+window.toggleMessageReaction = async (messageId, emoji) => {
+  const convId = activeConvId;
+  const uid = window.currentUser?.uid;
+  if (!convId || !uid || !MESSAGE_REACTIONS.includes(emoji)) return;
+  const messageRef = db.collection('conversations').doc(convId).collection('messages').doc(messageId);
+  try {
+    await db.runTransaction(async transaction => {
+      const snapshot = await transaction.get(messageRef);
+      if (!snapshot.exists) throw new Error('Ce message n’existe plus.');
+      const current = snapshot.get('reactions');
+      if (current !== undefined && (!current || typeof current !== 'object' || Array.isArray(current))) {
+        throw new Error('Les réactions de ce message sont invalides.');
+      }
+      const reactions = { ...(current || {}) };
+      Object.entries(reactions).forEach(([userId, value]) => {
+        if (typeof value !== 'string' || !MESSAGE_REACTIONS.includes(value)) {
+          throw new Error('Les réactions de ce message sont invalides.');
+        }
+      });
+      if (reactions[uid] === emoji) delete reactions[uid];
+      else reactions[uid] = emoji;
+      transaction.update(messageRef, { reactions });
+    });
+  } catch (error) {
+    console.error('Message reaction error:', error);
+    showToast(error.code === 'permission-denied'
+      ? 'Tu ne peux pas réagir à ce message.'
+      : error.message || 'Impossible d’enregistrer la réaction.');
+  }
+};
 
 function clearMessageReply() {
   activeReply = null;
@@ -429,6 +599,7 @@ function buildConvCard(conv, partnerData) {
 }
 
 async function openConversation(convId) {
+  closeMessageActionMenu();
   window.discardVoiceMessage();
   window.discardMessageImage();
   window.closeMessageEmojiPicker();
@@ -598,16 +769,22 @@ async function openConversation(convId) {
         const time = m.createdAt?.toDate ? fmtTime(m.createdAt.toDate()) : '';
         const meta = document.createElement('div');
         meta.className = 'msg-time';
-        const reply = document.createElement('button');
-        reply.type = 'button';
-        reply.className = 'msg-reply-btn';
-        reply.title = 'Répondre à ce message';
-        reply.setAttribute('aria-label', 'Répondre à ce message');
-        const replyIcon = document.createElement('i');
-        replyIcon.className = 'fas fa-reply';
-        reply.appendChild(replyIcon);
-        reply.addEventListener('click', () => window.replyToMessage(d.id, m, conv.type === 'group'));
-        meta.append(reply, document.createTextNode(time));
+        const actions = document.createElement('button');
+        actions.type = 'button';
+        actions.className = 'msg-action-trigger';
+        actions.title = 'Actions du message';
+        actions.setAttribute('aria-label', 'Actions du message');
+        const actionsIcon = document.createElement('i');
+        actionsIcon.className = 'fas fa-ellipsis';
+        actions.appendChild(actionsIcon);
+        actions.addEventListener('click', event => {
+          event.stopPropagation();
+          const bounds = actions.getBoundingClientRect();
+          showMessageActionMenu(
+            d.id, m, conv.type === 'group', bounds.left + bounds.width / 2, bounds.bottom
+          );
+        });
+        meta.append(actions, document.createTextNode(time));
         if (isOwn && conv.type !== 'group') {
           const readMark = document.createElement('span');
           readMark.className = `msg-read${m.read ? ' msg-read-confirmed' : ''}`;
@@ -619,18 +796,54 @@ async function openConversation(convId) {
           meta.appendChild(readMark);
         }
         div.appendChild(meta);
-        if (isOwn) {
-          const remove = document.createElement('button');
-          remove.type = 'button';
-          remove.className = 'msg-delete-btn';
-          remove.title = 'Supprimer ce message';
-          remove.setAttribute('aria-label', 'Supprimer ce message');
-          const icon = document.createElement('i');
-          icon.className = 'fas fa-trash';
-          remove.appendChild(icon);
-          remove.addEventListener('click', () => window.deleteMessage(d.id));
-          div.appendChild(remove);
+        const reactionCounts = new Map();
+        if (m.reactions && typeof m.reactions === 'object' && !Array.isArray(m.reactions)) {
+          Object.entries(m.reactions).forEach(([userId, emoji]) => {
+            if (!MESSAGE_REACTIONS.includes(emoji)) return;
+            const entry = reactionCounts.get(emoji) || { count: 0, mine: false };
+            entry.count++;
+            entry.mine ||= userId === myUid;
+            reactionCounts.set(emoji, entry);
+          });
         }
+        if (reactionCounts.size) {
+          const reactionRow = document.createElement('div');
+          reactionRow.className = 'msg-reactions';
+          reactionCounts.forEach((reaction, emoji) => {
+            const chip = document.createElement('button');
+            chip.type = 'button';
+            chip.className = `msg-reaction-chip${reaction.mine ? ' is-mine' : ''}`;
+            chip.setAttribute('aria-label', `${reaction.count} réaction${reaction.count > 1 ? 's' : ''} ${emoji}`);
+            const symbol = document.createElement('span');
+            symbol.textContent = emoji;
+            const count = document.createElement('span');
+            count.textContent = reaction.count;
+            chip.append(symbol, count);
+            chip.addEventListener('click', () => window.toggleMessageReaction(d.id, emoji));
+            reactionRow.appendChild(chip);
+          });
+          div.appendChild(reactionRow);
+        }
+        let longPressTimer = null;
+        div.addEventListener('pointerdown', event => {
+          if (event.pointerType !== 'touch' || event.target.closest('button')) return;
+          const x = event.clientX;
+          const y = event.clientY;
+          longPressTimer = setTimeout(() => {
+            longPressTimer = null;
+            showMessageActionMenu(d.id, m, conv.type === 'group', x, y);
+          }, 550);
+        });
+        ['pointerup', 'pointercancel', 'pointermove', 'pointerleave'].forEach(eventName => {
+          div.addEventListener(eventName, () => {
+            if (longPressTimer) clearTimeout(longPressTimer);
+            longPressTimer = null;
+          });
+        });
+        div.addEventListener('contextmenu', event => {
+          event.preventDefault();
+          showMessageActionMenu(d.id, m, conv.type === 'group', event.clientX, event.clientY);
+        });
         container.appendChild(div);
       });
       container.dataset.initialized = 'true';
@@ -706,6 +919,7 @@ window.deleteMessage = async messageId => {
 };
 
 window.backToConversations = () => {
+  closeMessageActionMenu();
   window.discardVoiceMessage();
   window.discardMessageImage();
   window.closeMessageEmojiPicker();
@@ -719,6 +933,7 @@ window.backToConversations = () => {
 };
 
 function closeMessages() {
+  closeMessageActionMenu();
   window.discardVoiceMessage();
   window.discardMessageImage();
   window.closeMessageEmojiPicker();

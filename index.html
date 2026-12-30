@@ -44,7 +44,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Syne:wght@700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
-<link rel="stylesheet" href="css/style.css?v=1.1.89">
+<link rel="stylesheet" href="css/style.css?v=1.1.91">
 <link rel="stylesheet" href="css/mobile.css?v=1.0.20">
 <script type="application/ld+json">
 {
@@ -1037,15 +1037,17 @@
               <button class="msg-audio-discard-btn" id="msg-audio-discard-btn" type="button" onclick="discardVoiceMessage()" aria-label="Supprimer le message vocal"><i class="fas fa-trash"></i></button>
             </div>
             <div class="thread-input-row">
-              <button class="thread-img-btn" type="button" onclick="document.getElementById('msg-img-input').click()" title="Envoyer une image" aria-label="Envoyer une image"><i class="fas fa-image"></i></button>
-              <input type="file" id="msg-img-input" accept="image/*" onchange="handleMessageImageSelect(event)" style="display:none">
-              <button class="thread-img-btn thread-gif-btn" type="button" onclick="document.getElementById('msg-gif-input').click()" title="Envoyer un GIF depuis ton appareil" aria-label="Envoyer un GIF">GIF</button>
-              <input type="file" id="msg-gif-input" accept="image/gif,.gif" onchange="handleMessageImageSelect(event)" style="display:none">
-              <button class="thread-img-btn" id="msg-emoji-btn" type="button" onclick="toggleMessageEmojiPicker()" title="Insérer un émoji" aria-label="Insérer un émoji" aria-expanded="false" aria-controls="message-emoji-picker"><i class="fas fa-face-smile"></i></button>
+              <div class="thread-composer-pill">
+                <button class="thread-img-btn" type="button" onclick="document.getElementById('msg-img-input').click()" title="Joindre une image" aria-label="Joindre une image"><i class="fas fa-paperclip"></i></button>
+                <input type="file" id="msg-img-input" accept="image/*" onchange="handleMessageImageSelect(event)" style="display:none">
+                <button class="thread-img-btn thread-gif-btn" type="button" onclick="document.getElementById('msg-gif-input').click()" title="Envoyer un GIF depuis ton appareil" aria-label="Envoyer un GIF">GIF</button>
+                <input type="file" id="msg-gif-input" accept="image/gif,.gif" onchange="handleMessageImageSelect(event)" style="display:none">
+                <button class="thread-img-btn" id="msg-emoji-btn" type="button" onclick="toggleMessageEmojiPicker()" title="Insérer un émoji" aria-label="Insérer un émoji" aria-expanded="false" aria-controls="message-emoji-picker"><i class="fas fa-face-smile"></i></button>
+                <input class="thread-input" id="thread-input" placeholder="Écrire un message..." maxlength="500" onkeydown="handleMessageInputKeydown(event)"/>
+                <button class="thread-img-btn thread-audio-btn" id="msg-audio-btn" type="button" onclick="toggleVoiceRecording()" title="Enregistrer un message vocal" aria-label="Enregistrer un message vocal"><i class="fas fa-microphone"></i></button>
+                <button class="thread-send-btn" id="msg-send-btn" type="button" onclick="sendMessage()" aria-label="Envoyer le message"><i class="fas fa-paper-plane"></i></button>
+              </div>
               <div class="message-emoji-picker" id="message-emoji-picker" role="group" aria-label="Choisir un émoji" hidden></div>
-              <button class="thread-img-btn thread-audio-btn" id="msg-audio-btn" type="button" onclick="toggleVoiceRecording()" title="Enregistrer un message vocal" aria-label="Enregistrer un message vocal"><i class="fas fa-microphone"></i></button>
-              <input class="thread-input" id="thread-input" placeholder="Écrire un message..." maxlength="500" onkeydown="handleMessageInputKeydown(event)"/>
-              <button class="thread-send-btn" id="msg-send-btn" type="button" onclick="sendMessage()" aria-label="Envoyer le message"><i class="fas fa-paper-plane"></i></button>
             </div>
           </div>
         </div>
@@ -1464,7 +1466,7 @@ if ('serviceWorker' in navigator) {
 <script src="js/community.js?v=1.1.2"></script>
 <script src="js/communities.js?v=1.0.0"></script>
 <script src="js/videos.js?v=1.1.11"></script>
-<script src="js/messages.js?v=1.0.12"></script>
+<script src="js/messages.js?v=1.0.13"></script>
 <script src="js/live.js?v=1.0.8"></script>
 <script src="js/view.js?v=1.1.6"></script>
 <script src="js/tuto.js?v=1.0.2"></script>
