@@ -1,4 +1,4 @@
-const AI_ENDPOINT = 'https://zap-ai-cors.lpgamer299.workers.dev/';
+const AI_ENDPOINT = 'https://zap-ai-cors.lpgamer299.workers.dev/api/chat';
 const AI_MODEL = 'llama3.2:3b';
 const AI_SYSTEM_PROMPT = 'Tu es l’assistant IA de ZAP, un réseau social gaming. Réponds de manière concise et naturelle en français.';
 const AI_HISTORY_LIMIT = 20;
