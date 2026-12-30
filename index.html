@@ -44,7 +44,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Syne:wght@700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
-<link rel="stylesheet" href="css/style.css?v=1.1.88">
+<link rel="stylesheet" href="css/style.css?v=1.1.89">
 <link rel="stylesheet" href="css/mobile.css?v=1.0.20">
 <script type="application/ld+json">
 {
@@ -1023,6 +1023,10 @@
           <div class="messages-thread" id="messages-thread" style="display:none">
             <div class="thread-header" id="thread-header"></div>
             <div class="thread-messages" id="thread-messages"></div>
+            <div class="msg-reply-preview" id="msg-reply-preview" hidden aria-live="polite">
+              <div class="msg-reply-preview-copy"><strong id="msg-reply-sender"></strong><span id="msg-reply-text"></span></div>
+              <button class="msg-audio-discard-btn" type="button" onclick="cancelMessageReply()" aria-label="Annuler la réponse"><i class="fas fa-xmark"></i></button>
+            </div>
             <div class="msg-image-preview" id="msg-image-preview" hidden aria-live="polite">
               <img id="msg-image-preview-image" alt="">
               <div class="msg-image-preview-copy"><strong id="msg-image-preview-name"></strong><span id="msg-image-preview-details"></span></div>
@@ -1460,7 +1464,7 @@ if ('serviceWorker' in navigator) {
 <script src="js/community.js?v=1.1.2"></script>
 <script src="js/communities.js?v=1.0.0"></script>
 <script src="js/videos.js?v=1.1.11"></script>
-<script src="js/messages.js?v=1.0.11"></script>
+<script src="js/messages.js?v=1.0.12"></script>
 <script src="js/live.js?v=1.0.8"></script>
 <script src="js/view.js?v=1.1.6"></script>
 <script src="js/tuto.js?v=1.0.2"></script>

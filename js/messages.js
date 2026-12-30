@@ -17,6 +17,56 @@ let messageImageFile = null;
 let messageImagePreviewURL = null;
 let messageImageIsGif = false;
 let voiceRecordingGeneration = 0;
+let activeReply = null;
+
+function clearMessageReply() {
+  activeReply = null;
+  const preview = document.getElementById('msg-reply-preview');
+  if (preview) preview.hidden = true;
+}
+
+window.cancelMessageReply = () => clearMessageReply();
+
+function getMessageReplyText(message) {
+  if (typeof message.text === 'string' && message.text.trim()) {
+    return message.text.trim().slice(0, 160);
+  }
+  if (message.mediaType === 'gif') return 'GIF';
+  if (message.imageURL) return 'Image';
+  if (message.audioURL) return 'Message vocal';
+  return 'Message';
+}
+
+function renderMessageReplyPreview() {
+  const preview = document.getElementById('msg-reply-preview');
+  const sender = document.getElementById('msg-reply-sender');
+  const text = document.getElementById('msg-reply-text');
+  if (!preview || !sender || !text) return;
+  if (!activeReply) {
+    preview.hidden = true;
+    return;
+  }
+  sender.textContent = `Réponse à ${activeReply.senderName}`;
+  text.textContent = activeReply.text;
+  preview.hidden = false;
+}
+
+window.replyToMessage = (messageId, message, isGroup = false) => {
+  if (!activeConvId || sendingMessage || !messageId || !message?.senderId) return;
+  const senderName = message.senderId === window.currentUser?.uid
+    ? 'Toi'
+    : isGroup
+      ? (message.senderName || 'Membre')
+      : (document.querySelector('#thread-header .thread-header-name')?.textContent || 'Membre');
+  activeReply = {
+    messageId: String(messageId).slice(0, 100),
+    senderId: String(message.senderId),
+    senderName: String(senderName).slice(0, 80),
+    text: getMessageReplyText(message)
+  };
+  renderMessageReplyPreview();
+  document.getElementById('thread-input')?.focus();
+};
 
 function updateVoiceMessageStatus(text, isRecording = false) {
   const status = document.getElementById('msg-audio-status');
@@ -255,6 +305,7 @@ window.showMessages = async () => {
   window.discardVoiceMessage();
   window.discardMessageImage();
   window.closeMessageEmojiPicker();
+  clearMessageReply();
   hideAllViews();
   const messagesView = document.getElementById('messages-view');
   if (!messagesView) return;
@@ -305,6 +356,7 @@ async function loadConversations() {
         window.discardVoiceMessage();
         window.discardMessageImage();
         window.closeMessageEmojiPicker();
+        clearMessageReply();
         conversationOpenGeneration++;
         if (msgUnsub) { msgUnsub(); msgUnsub = null; }
         activeConvId = null;
@@ -380,6 +432,7 @@ async function openConversation(convId) {
   window.discardVoiceMessage();
   window.discardMessageImage();
   window.closeMessageEmojiPicker();
+  clearMessageReply();
   const openGeneration = ++conversationOpenGeneration;
   activeConvId = convId;
   activeConversationData = null;
@@ -465,11 +518,32 @@ async function openConversation(convId) {
         if (conv.type !== 'group' && !isOwn && !m.read) d.ref.update({ read: true });
         const div = document.createElement('div');
         div.className = 'msg-bubble' + (isOwn ? ' msg-own' : '');
+        div.dataset.messageId = d.id;
         if (conv.type === 'group' && !isOwn) {
           const sender = document.createElement('div');
           sender.className = 'msg-sender';
           sender.textContent = m.senderName || 'Membre';
           div.appendChild(sender);
+        }
+        if (m.replyTo && typeof m.replyTo === 'object') {
+          const quote = document.createElement('button');
+          quote.type = 'button';
+          quote.className = 'msg-reply-quote';
+          const quotedSender = document.createElement('strong');
+          quotedSender.textContent = typeof m.replyTo.senderName === 'string'
+            ? m.replyTo.senderName
+            : 'Membre';
+          const quotedText = document.createElement('span');
+          quotedText.textContent = typeof m.replyTo.text === 'string' ? m.replyTo.text : 'Message';
+          quote.append(quotedSender, quotedText);
+          quote.addEventListener('click', () => {
+            const original = Array.from(container.querySelectorAll('.msg-bubble'))
+              .find(item => item.dataset.messageId === m.replyTo.messageId);
+            original?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            original?.classList.add('msg-reply-target');
+            if (original) setTimeout(() => original.classList.remove('msg-reply-target'), 1200);
+          });
+          div.appendChild(quote);
         }
         if (m.text) {
           const text = document.createElement('div');
@@ -524,7 +598,16 @@ async function openConversation(convId) {
         const time = m.createdAt?.toDate ? fmtTime(m.createdAt.toDate()) : '';
         const meta = document.createElement('div');
         meta.className = 'msg-time';
-        meta.textContent = time;
+        const reply = document.createElement('button');
+        reply.type = 'button';
+        reply.className = 'msg-reply-btn';
+        reply.title = 'Répondre à ce message';
+        reply.setAttribute('aria-label', 'Répondre à ce message');
+        const replyIcon = document.createElement('i');
+        replyIcon.className = 'fas fa-reply';
+        reply.appendChild(replyIcon);
+        reply.addEventListener('click', () => window.replyToMessage(d.id, m, conv.type === 'group'));
+        meta.append(reply, document.createTextNode(time));
         if (isOwn && conv.type !== 'group') {
           const readMark = document.createElement('span');
           readMark.className = `msg-read${m.read ? ' msg-read-confirmed' : ''}`;
@@ -626,6 +709,7 @@ window.backToConversations = () => {
   window.discardVoiceMessage();
   window.discardMessageImage();
   window.closeMessageEmojiPicker();
+  clearMessageReply();
   conversationOpenGeneration++;
   if (msgUnsub) { msgUnsub(); msgUnsub = null; }
   const sb = document.querySelector('.messages-sidebar');
@@ -638,6 +722,7 @@ function closeMessages() {
   window.discardVoiceMessage();
   window.discardMessageImage();
   window.closeMessageEmojiPicker();
+  clearMessageReply();
   convLoadGeneration++;
   convRenderGeneration++;
   conversationOpenGeneration++;
@@ -1306,6 +1391,7 @@ window.sendMessage = async () => {
   const convId = activeConvId;
   const isGroup = activeConversationData?.type === 'group';
   const senderName = window.currentUserData?.displayName || window.currentUser.displayName || 'Membre';
+  const replyTo = activeReply;
   try {
     let imageURL = null;
     let audioURL = null;
@@ -1316,6 +1402,7 @@ window.sendMessage = async () => {
     const batch = db.batch();
     const message = { text, senderId: window.currentUser.uid, createdAt: fv.serverTimestamp(), read: false };
     if (isGroup) message.senderName = senderName;
+    if (replyTo) message.replyTo = { ...replyTo };
     if (imageURL) message.imageURL = imageURL;
     if (imageURL && isGif) message.mediaType = 'gif';
     if (audioURL) message.audioURL = audioURL;
@@ -1336,6 +1423,7 @@ window.sendMessage = async () => {
     });
     await batch.commit();
     input.value = '';
+    if (activeConvId === convId && activeReply === replyTo) clearMessageReply();
     window.discardMessageImage();
     window.closeMessageEmojiPicker();
     if (voiceMessageFile === audioFile) window.discardVoiceMessage();

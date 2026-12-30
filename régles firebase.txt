@@ -2840,7 +2840,7 @@ service cloud.firestore {
           && request.resource.data.senderId == request.auth.uid
           && request.resource.data.read == false
           && request.resource.data.createdAt == request.time
-          && request.resource.data.keys().hasOnly(['text', 'senderId', 'senderName', 'createdAt', 'read', 'imageURL', 'audioURL', 'mediaType'])
+          && request.resource.data.keys().hasOnly(['text', 'senderId', 'senderName', 'createdAt', 'read', 'imageURL', 'audioURL', 'mediaType', 'replyTo'])
           && request.resource.data.keys().hasAll(['senderId', 'createdAt', 'read'])
           && (get(/databases/$(database)/documents/conversations/$(convId)).data.get('type', 'direct') != 'group'
             || (request.resource.data.senderName is string
@@ -2861,6 +2861,19 @@ service cloud.firestore {
               && ('imageURL' in request.resource.data)
               && request.resource.data.imageURL is string
               && request.resource.data.imageURL.size() > 0))
+          && (!('replyTo' in request.resource.data)
+            || (request.resource.data.replyTo is map
+              && request.resource.data.replyTo.keys().hasOnly(['messageId', 'senderId', 'senderName', 'text'])
+              && request.resource.data.replyTo.keys().hasAll(['messageId', 'senderId', 'senderName', 'text'])
+              && request.resource.data.replyTo.messageId is string
+              && request.resource.data.replyTo.messageId.size() > 0
+              && request.resource.data.replyTo.messageId.size() <= 100
+              && request.resource.data.replyTo.senderId is string
+              && get(/databases/$(database)/documents/conversations/$(convId)).data.participants.hasAny([request.resource.data.replyTo.senderId])
+              && request.resource.data.replyTo.senderName is string
+              && request.resource.data.replyTo.senderName.size() <= 80
+              && request.resource.data.replyTo.text is string
+              && request.resource.data.replyTo.text.size() <= 160))
           && (('text' in request.resource.data && request.resource.data.text.size() > 0)
             || ('imageURL' in request.resource.data && request.resource.data.imageURL.size() > 0)
             || ('audioURL' in request.resource.data && request.resource.data.audioURL.size() > 0));
