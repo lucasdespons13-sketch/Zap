@@ -44,7 +44,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Syne:wght@700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
-<link rel="stylesheet" href="css/style.css?v=1.1.91">
+<link rel="stylesheet" href="css/style.css?v=1.1.92">
 <link rel="stylesheet" href="css/mobile.css?v=1.0.20">
 <script type="application/ld+json">
 {
@@ -705,6 +705,7 @@
       <nav class="plus-grid" aria-label="Pages et services ZAP">
         <button class="plus-card" type="button" onclick="showJeu()"><span class="plus-card-icon"><i class="fas fa-gamepad"></i></span><span class="plus-card-copy"><strong>Jeux</strong></span></button>
         <button class="plus-card" type="button" onclick="showNotifications()"><span class="plus-card-icon"><i class="fas fa-bell"></i></span><span class="plus-card-copy"><strong>Notifications</strong></span><span class="notification-count-badge" id="notification-mobile-count" hidden></span></button>
+        <button class="plus-card" type="button" onclick="showIA()"><span class="plus-card-icon"><i class="fas fa-robot"></i></span><span class="plus-card-copy"><strong>Assistant IA</strong></span></button>
         <button class="plus-card" type="button" onclick="showVideos()"><span class="plus-card-icon"><i class="fas fa-film"></i></span><span class="plus-card-copy"><strong>Vidéos</strong></span></button>
         <button class="plus-card" type="button" onclick="showLive()"><span class="plus-card-icon"><i class="fas fa-tower-broadcast"></i></span><span class="plus-card-copy"><strong>Live</strong></span></button>
         <button class="plus-card" type="button" onclick="showSucces()"><span class="plus-card-icon"><i class="fas fa-trophy"></i></span><span class="plus-card-copy"><strong>Succès</strong></span></button>
@@ -718,6 +719,35 @@
         <button class="plus-card" type="button" onclick="manageSiteAnalyticsConsent()"><span class="plus-card-icon"><i class="fas fa-shield-halved"></i></span><span class="plus-card-copy"><strong>Confidentialité</strong></span></button>
         <button class="plus-card" id="plus-admin-link" type="button" style="display:none" onclick="openAdminPanel()"><span class="plus-card-icon"><i class="fas fa-fire"></i></span><span class="plus-card-copy"><strong>Administration</strong></span></button>
       </nav>
+    </section>
+
+    <section id="ia-view" aria-labelledby="ia-title" style="display:none">
+      <div class="ia-chat-shell">
+        <header class="ia-header">
+          <div>
+            <span class="games-eyebrow"><i class="fas fa-bolt"></i> ZAP IA</span>
+            <h1 class="page-title" id="ia-title"><i class="fas fa-robot"></i> Assistant IA</h1>
+            <p class="ia-subtitle">Une question sur les jeux, ZAP ou autre chose ?</p>
+          </div>
+          <div class="ia-header-actions">
+            <span class="ia-status" id="ia-status" role="status" aria-live="polite"><i class="fas fa-circle"></i><span class="ia-status-text">Prête</span></span>
+            <button class="btn-sm btn-sm-ghost" id="ia-clear-button" type="button" onclick="clearAIConversation()"><i class="fas fa-rotate-left"></i> Nouvelle discussion</button>
+          </div>
+        </header>
+        <div class="ia-log" id="ia-log" role="log" aria-live="polite" aria-relevant="additions">
+          <div class="ia-empty" id="ia-empty">
+            <i class="fas fa-wand-magic-sparkles" aria-hidden="true"></i>
+            <strong>Comment puis-je t’aider ?</strong>
+            <span>Pose ta première question à l’assistant de ZAP.</span>
+          </div>
+        </div>
+        <form class="ia-input-row" id="ia-form" onsubmit="sendAIMessage(event)">
+          <label class="ia-input-label" for="ia-input">Ton message à l’assistant IA</label>
+          <textarea id="ia-input" rows="2" maxlength="2000" placeholder="Écris ton message..." onkeydown="handleAIInputKeydown(event)"></textarea>
+          <button class="btn-sm btn-sm-zap ia-send" id="ia-send-button" type="submit" aria-label="Envoyer le message à l’assistant"><i class="fas fa-paper-plane"></i><span>Envoyer</span></button>
+        </form>
+        <p class="ia-privacy-note">Les messages sont envoyés au service IA de ZAP. Évite d’y inclure des informations personnelles ou confidentielles.</p>
+      </div>
     </section>
 
     <section id="community-view" style="display:none">
@@ -1468,8 +1498,9 @@ if ('serviceWorker' in navigator) {
 <script src="js/videos.js?v=1.1.11"></script>
 <script src="js/messages.js?v=1.0.14"></script>
 <script src="js/live.js?v=1.0.8"></script>
-<script src="js/view.js?v=1.1.6"></script>
+<script src="js/ia.js?v=1.0.1"></script>
+<script src="js/view.js?v=1.1.7"></script>
 <script src="js/tuto.js?v=1.0.2"></script>
-<script src="js/routes.js?v=1.2.6"></script>
+<script src="js/routes.js?v=1.2.7"></script>
 </body>
 </html>

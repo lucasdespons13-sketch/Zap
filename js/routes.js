@@ -8,6 +8,7 @@
     { path: '/notifications', action: 'showNotifications', nav: 'nav-notifications', title: 'Notifications', description: 'Retrouve tes notifications ZAP.' },
     { path: '/messages', action: 'showMessages', nav: 'nav-messages', title: 'Messages', description: 'Échange avec tes contacts sur ZAP.' },
     { path: '/plus', action: 'showPlus', syncBefore: false, hideViews: false },
+    { path: '/ia', action: 'showIA', nav: 'nav-plus', title: 'Assistant IA', description: 'Pose tes questions à l’assistant IA de ZAP.' },
     { path: '/community', action: 'showCommunityHub', nav: 'nav-community', title: 'Communauté', description: 'Découvre les créateurs ZAP et leurs contenus exclusifs.' },
     { path: '/games', action: 'showJeu', nav: 'nav-games', title: 'Jeux ZAP', description: 'Joue à ZAP Rush, Paires ZAP et Réflexe éclair.' },
     { path: '/afk', action: 'showAfk', nav: 'nav-plus', title: 'Écran AFK', description: 'Gagne un éclair par minute sur l’écran AFK ZAP.' },

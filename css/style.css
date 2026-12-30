@@ -3254,6 +3254,129 @@ html.theme-purple #app-screen { --zap:#C084FC;--zap-dim:#9933FF;--zap-glow:rgba(
   }
 }
 
+#app-screen #ia-view {
+  grid-column: 2 / 4;
+  min-width: 0;
+  padding: 1.25rem 0;
+}
+#app-screen #ia-view .ia-chat-shell {
+  box-sizing: border-box;
+  width: min(100%, 880px);
+  height: calc(100dvh - 4rem);
+  min-height: 420px;
+  padding: 0 1rem;
+}
+#app-screen .ia-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding-bottom: 1rem;
+  border-bottom: 1px solid var(--border);
+}
+#app-screen .ia-header h1 {
+  margin-top: .35rem;
+}
+#app-screen .ia-header-actions {
+  display: flex;
+  align-items: center;
+  gap: .7rem;
+}
+#app-screen .ia-status {
+  display: inline-flex;
+  align-items: center;
+  gap: .4rem;
+}
+#app-screen .ia-status.is-offline {
+  color: var(--red);
+}
+#app-screen .ia-log {
+  min-height: 220px;
+  overscroll-behavior: contain;
+}
+#app-screen .ia-empty[hidden] {
+  display: none;
+}
+#app-screen .msg-box p {
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+#app-screen .ia-thinking {
+  color: var(--text2);
+}
+#app-screen .ia-input-row {
+  flex-direction: row;
+  align-items: flex-end;
+}
+#app-screen .ia-input-row textarea {
+  box-sizing: border-box;
+  min-width: 0;
+  min-height: 3.2rem;
+  max-height: 10rem;
+  resize: vertical;
+  line-height: 1.45;
+}
+#app-screen .ia-input-label {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  clip-path: inset(50%);
+}
+#app-screen .ia-send {
+  display: inline-flex;
+  width: auto;
+  min-width: 7.5rem;
+  min-height: 2.8rem;
+  align-items: center;
+  justify-content: center;
+  gap: .45rem;
+}
+#app-screen .ia-send:disabled,
+#app-screen #ia-clear-button:disabled {
+  cursor: wait;
+  opacity: .6;
+}
+#app-screen .ia-privacy-note {
+  margin-top: .6rem;
+  color: var(--text3);
+  font-size: .7rem;
+  line-height: 1.45;
+}
+@media (max-width: 900px) {
+  #app-screen #ia-view {
+    padding-top: .65rem;
+  }
+  #app-screen #ia-view .ia-chat-shell {
+    height: calc(100dvh - 7rem - env(safe-area-inset-bottom));
+    min-height: 360px;
+    padding-right: .25rem;
+    padding-left: .25rem;
+  }
+}
+@media (max-width: 600px) {
+  #app-screen .ia-header {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+  #app-screen .ia-header-actions {
+    width: 100%;
+    justify-content: space-between;
+  }
+  #app-screen .ia-input-row {
+    align-items: stretch;
+  }
+  #app-screen .ia-send {
+    min-width: 6rem;
+  }
+  #app-screen .ia-privacy-note {
+    padding-bottom: .5rem;
+  }
+}
+
 @media (max-width: 380px) {
   #app-screen .app-layout > #plus-view {
     right: 8px;

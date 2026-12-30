@@ -13,7 +13,7 @@
       document.body.classList.add('games-active');
     }
 
-    ['showFeed', 'showMyProfile', 'showSearch', 'showSucces', 'showBoutique', 'showRedeem', 'showClans', 'showCollaborations', 'showVideos', 'showCreatorStats', 'showMessages', 'showNotifications', 'showLive', 'showAfk', 'openAdminPanel'].forEach((name) => {
+    ['showFeed', 'showMyProfile', 'showSearch', 'showSucces', 'showBoutique', 'showRedeem', 'showClans', 'showCollaborations', 'showVideos', 'showCreatorStats', 'showMessages', 'showNotifications', 'showLive', 'showAfk', 'showIA', 'openAdminPanel'].forEach((name) => {
       if (typeof window[name] !== 'function') return;
       original[name] = window[name];
       window[name] = function () {
