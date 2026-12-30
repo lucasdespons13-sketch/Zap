@@ -214,7 +214,7 @@ function buildCard(id, d, sharedInstance=false) {
       <div class="comment-input-row">
         <div class="avatar" style="width:28px;height:28px;font-size:.65rem">${av}</div>
         <input class="comment-input" id="ci-${cardId}" placeholder="Répondre..." onkeydown="if(event.key==='Enter')sendComment('${id}',this)"/>
-        <button class="comment-send-btn" onclick="sendComment('${id}',this)"><i class="fas fa-chevron-right"></i></button>
+        <button class="comment-send-btn" onclick="sendComment('${id}',document.getElementById('ci-${cardId}'))"><i class="fas fa-chevron-right"></i></button>
       </div>
       <div class="comments-list" id="comments-list-${cardId}"></div>
     </div>`;
