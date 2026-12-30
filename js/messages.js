@@ -131,9 +131,10 @@ function showMessageActionMenu(messageId, message, isGroup, x, y) {
       }
     }));
   }
-  if (message.imageURL && isSafeMessageMediaURL(message.imageURL)) {
+  const imageURL = getMessageImageURL(message);
+  if (imageURL && isSafeMessageMediaURL(imageURL)) {
     menu.appendChild(createMessageMenuItem('Afficher l’image', 'far fa-image', () => {
-      window.openLightbox(message.imageURL);
+      window.openLightbox(imageURL);
     }));
   }
   if (message.senderId === uid) {
@@ -722,16 +723,17 @@ async function openConversation(convId) {
           text.textContent = m.text;
           div.appendChild(text);
         }
-        if (m.imageURL) {
-          if (isSafeMessageMediaURL(m.imageURL)) {
+        const imageURL = getMessageImageURL(m);
+        if (imageURL) {
+          if (isSafeMessageMediaURL(imageURL)) {
             const media = document.createElement('div');
             media.className = 'msg-media-wrap';
             const image = document.createElement('img');
             image.className = 'msg-img';
-            image.src = m.imageURL;
+            image.src = imageURL;
             image.alt = m.mediaType === 'gif' ? 'GIF envoyé dans la conversation' : 'Image dans la conversation';
             image.loading = 'lazy';
-            image.addEventListener('click', () => window.openLightbox(m.imageURL));
+            image.addEventListener('click', () => window.openLightbox(imageURL));
             image.onerror = () => {
               image.remove();
               const fallback = document.createElement('div');
@@ -858,6 +860,11 @@ function isSafeMessageMediaURL(value) {
   } catch {
     return false;
   }
+}
+
+function getMessageImageURL(message) {
+  if (message.mediaType !== 'gif' || typeof message.imageURL !== 'string') return message.imageURL;
+  return message.imageURL.replace('/upload/q_auto,f_auto,w_800/', '/upload/');
 }
 
 window.deleteMessage = async messageId => {

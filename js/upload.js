@@ -62,7 +62,8 @@ async function uploadCloud(file, folder, resourceType='image') {
         if (bar) bar.style.display='none';
         if(xhr.status===200){
           const d=JSON.parse(xhr.responseText);
-          const url = resourceType==='image'
+          const isGif = file.type === 'image/gif' || file.name.toLowerCase().endsWith('.gif');
+          const url = resourceType==='image' && !isGif
             ? d.secure_url.replace('/upload/','/upload/q_auto,f_auto,w_800/')
             : d.secure_url;
           res(url);
