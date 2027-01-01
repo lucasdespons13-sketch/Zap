@@ -1,5 +1,53 @@
 // ══════════════════ PERMISSIONS ══════════════════
 let maintenanceUnsub = null;
+const ZAP_WRAPPED_SEEN_KEY = 'zap_wrapped_popup_seen_v1';
+let zapWrappedShownThisPage = false;
+
+window.showZapWrappedPopupOnce = () => {
+  const popup = document.getElementById('zap-wrapped-popup');
+  if (!popup || document.getElementById('app-screen')?.style.display !== 'block' || zapWrappedShownThisPage) return;
+
+  let alreadySeen = false;
+  try {
+    alreadySeen = localStorage.getItem(ZAP_WRAPPED_SEEN_KEY) === '1';
+  } catch (error) {
+    console.error('ZAP Wrapped display preference loading error:', error);
+  }
+  if (alreadySeen) return;
+
+  const tutorial = document.getElementById('tutorial-modal');
+  if (tutorial && !tutorial.classList.contains('is-hidden')) return;
+
+  const updatePopup = document.getElementById('update-popup');
+  const updateDismiss = updatePopup?.querySelector('.update-popup-dismiss');
+  if (updatePopup?.classList.contains('open') && updateDismiss) {
+    if (updateDismiss.dataset.wrappedQueued !== 'true') {
+      updateDismiss.dataset.wrappedQueued = 'true';
+      updateDismiss.addEventListener('click', window.showZapWrappedPopupOnce, { once: true });
+    }
+    return;
+  }
+
+  zapWrappedShownThisPage = true;
+  try {
+    localStorage.setItem(ZAP_WRAPPED_SEEN_KEY, '1');
+  } catch (error) {
+    console.error('ZAP Wrapped display preference save error:', error);
+  }
+  popup.classList.add('open');
+  document.getElementById('zap-wrapped-close')?.focus();
+};
+
+window.closeZapWrappedPopup = () => {
+  document.getElementById('zap-wrapped-popup')?.classList.remove('open');
+};
+
+document.addEventListener('keydown', event => {
+  if (event.key === 'Escape' && document.getElementById('zap-wrapped-popup')?.classList.contains('open')) {
+    window.closeZapWrappedPopup();
+  }
+});
+window.addEventListener('zap:tutorial-closed', window.showZapWrappedPopupOnce);
 
 function updateMaintenanceModeUI(message) {
   const composer = document.querySelector('.compose-box');
@@ -498,6 +546,7 @@ async function initializeAuthenticatedSession(user) {
   updateOnline();
   if (onlineStatusInterval) clearInterval(onlineStatusInterval);
   onlineStatusInterval = setInterval(updateOnline, 120000);
+  window.showZapWrappedPopupOnce();
   if (typeof window.restoreCurrentRoute === 'function' && await window.restoreCurrentRoute()) return;
 }
 

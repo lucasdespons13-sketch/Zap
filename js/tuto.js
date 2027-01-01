@@ -28,6 +28,7 @@
     const modal = document.getElementById('tutorial-modal');
     if (modal) modal.classList.add('is-hidden');
     try { localStorage.setItem('zap-tutorial-version', tutorialVersion); } catch (error) { /* Storage can be disabled in private browsing. */ }
+    window.dispatchEvent(new Event('zap:tutorial-closed'));
   }
 
   function nextTutorialStep() {
